@@ -1,4 +1,6 @@
 import json
+import logging
+from collections import defaultdict
 from datetime import timedelta
 from typing import Any
 
@@ -8,6 +10,9 @@ from heliocast import openmeteo
 from heliocast.features import build_tree_features
 from heliocast.utils import LOCATIONS, config, get_current_utc_date
 
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
 
 def lambda_handler(event: dict, context: Any):
     # Skopje is the only city with available model, use that for inference
@@ -16,6 +21,7 @@ def lambda_handler(event: dict, context: Any):
 
     inference_date = get_current_utc_date()
     fetch_previous_days = 10
+    logger.info(f"Running inference for {inference_date.date()} at ({lat}, {long})")
 
     raw_df = openmeteo.fetch_sarah3_radiation(
         latitude=lat,
@@ -25,6 +31,7 @@ def lambda_handler(event: dict, context: Any):
         ),
         end_date=inference_date.strftime("%Y-%m-%d"),
     ).set_index("datetime")
+    logger.info(f"Fetched {len(raw_df)} rows of raw data")
 
     features_df = build_tree_features(raw_df)
 
@@ -46,10 +53,11 @@ def lambda_handler(event: dict, context: Any):
     # Drop na
     features_df = features_df.dropna()
 
-    raw_df.to_csv("raw_data.csv", index=True)
-    features_df.to_csv("features.csv", index=True)
+    # raw_df.to_csv("raw_data.csv", index=True)
+    # features_df.to_csv("features.csv", index=True)
 
     # Call endpoint
+    logger.info(f"Calling endpoint {config.SARAH3_PREDICTOR_ENDPOINT_NAME}")
     endpoint_response = boto3.client("sagemaker-runtime").invoke_endpoint(
         EndpointName=config.SARAH3_PREDICTOR_ENDPOINT_NAME,
         ContentType="text/csv",
@@ -62,7 +70,14 @@ def lambda_handler(event: dict, context: Any):
 
     # Sanity check: if prediction is negative, set it to 0
     results_df.loc[lambda x: x["prediction"] < 0, "prediction"] = 0
+    logger.info(f"Received {len(results_df)} predictions")
 
-    results_df.to_csv("results.csv", index=True)
+    # results_df.to_csv("results.csv", index=True)
 
-    return {"statusCode": 200, "result": "ok"}
+    predictions = defaultdict(dict)
+    for index, row in results_df.iterrows():
+        date = index.strftime("%Y-%m-%d")
+        hour = int(row["hour"])
+        predictions[date][hour] = float(row["prediction"])
+
+    return {"statusCode": 200, "result": predictions}
