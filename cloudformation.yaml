@@ -35,6 +35,17 @@ Resources:
               - s3:PutObject
             Resource: !Sub ${DataBucket.Arn}/*
 
+  InvokeSageMakerEndpointPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - sagemaker:InvokeEndpoint
+            Resource: !Sub arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:endpoint/*
+
   DataPipelineFunctionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -65,6 +76,23 @@ Resources:
       Environment:
         Variables:
           DATA_BUCKET: !Ref DataBucket
+
+  LambdaEndpointProxyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref ReadWriteDataBucketPolicy
+        - !Ref InvokeSageMakerEndpointPolicy
 
   ImageRepository:
     Type: AWS::ECR::Repository
@@ -126,6 +154,9 @@ Outputs:
   DataBucketName:
     Description: DATA_BUCKET
     Value: !Ref DataBucket
+  LambdaEndpointProxyRoleArn:
+    Description: LAMBDA_ENDPOINT_PROXY_ROLE_ARN
+    Value: !GetAtt LambdaEndpointProxyRole.Arn
   FetchDataFunctionName:
     Description: FETCH_DATA_FUNCTION_NAME
     Value: !Ref FetchDataFunction

@@ -16,6 +16,10 @@ Parameters:
   ModelUri:
     Type: String
     Description: URI of the mlflow model (e.g. models:/SARAH3-predictor/3)
+  
+  LambdaEndpointProxyRoleArn:
+    Type: String
+    Description: ARN of the Lambda endpoint proxy execution role
 
 Resources:
   Sarah3PredictorModel:

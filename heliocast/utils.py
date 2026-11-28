@@ -56,6 +56,10 @@ class _Config:
         return os.environ["SAGEMAKER_ROLE_ARN"]
 
     @property
+    def LAMBDA_ENDPOINT_PROXY_ROLE_ARN(self) -> str:
+        return os.environ["LAMBDA_ENDPOINT_PROXY_ROLE_ARN"]
+
+    @property
     def ENDPOINT_STACK_NAME(self) -> str:
         return os.environ["ENDPOINT_STACK_NAME"]
 
