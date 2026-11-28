@@ -43,6 +43,7 @@ def main(
             " --template-file cloudformation-endpoint.yaml"
             f" --stack-name {config.ENDPOINT_STACK_NAME}"
             " --parameter-overrides "
+            f" CodeBucket={config.CODE_BUCKET}"
             f" ImageUri={config.IMAGE_REPO_URI}@{image['imageDigest']}"
             f" ExecutionRoleArn={config.SAGEMAKER_ROLE_ARN}"
             f" MlflowTrackingUri={config.MLFLOW_TRACKING_URI}"

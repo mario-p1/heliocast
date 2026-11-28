@@ -40,6 +40,10 @@ SEASONS = {
 
 class _Config:
     @property
+    def CODE_BUCKET(self) -> str:
+        return os.environ["CODE_BUCKET"]
+
+    @property
     def DATA_BUCKET(self) -> str:
         return os.environ["DATA_BUCKET"]
 
