@@ -56,7 +56,7 @@ Resources:
     Properties:
       Code:
         S3Bucket: !Ref CodeBucket
-        S3Key: fetch_data_function.zip
+        S3Key: lambda.zip
       Role: !Ref LambdaEndpointProxyRoleArn
       Handler: heliocast.handlers.inference.lambda_handler
       Runtime: python3.14

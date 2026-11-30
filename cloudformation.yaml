@@ -67,7 +67,7 @@ Resources:
     Properties:
       Code:
         S3Bucket: !Ref CodeBucket
-        S3Key: fetch_data_function.zip
+        S3Key: lambda.zip
       Role: !GetAtt DataPipelineFunctionRole.Arn
       Handler: heliocast.handlers.fetch_data.lambda_handler
       Runtime: python3.14

@@ -14,7 +14,7 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 ## AWS architecture
 - **CloudFormation**: main stack and a separate endpoint stack
 - **S3**: raw data, features, training outputs and MLflow artifacts
-- **Lambda**: fetches SARAH-3 radiation data from Open-Meteo into S3
+- **Lambda**: fetches SARAH-3 radiation data from Open-Meteo into S3, and proxies requests to the endpoint
 - **ECR**: shared Docker image for preprocessing, training and serving
 - **SageMaker Processing**: builds the features
 - **SageMaker Training**: trains XGBoost on spot instances
@@ -41,7 +41,7 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
     ```
 2. Create the code bucket and put its name in `CODE_BUCKET`.
 3. Find your VPC and subnets, and fill in `VPC_ID` and `SUBNET_IDS` (comma-separated).
-4. Upload the Lambda and deploy the main stack
+4. Build and upload the Lambda code to S3 and deploy the main stack
     ```bash
     make upload_lambda
     make deploy_cloudformation
@@ -54,7 +54,7 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
     ```bash
     make push_image
     ```
-7. Fetch the data
+7. Invoke the fetch data Lambda to save the raw data to S3.
     ```bash
     set -a; source .env; set +a
     aws lambda invoke \
@@ -87,13 +87,24 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
         python -m scripts.deploy_model \
             SARAH3-predictor/1
     ```
-12. Try the endpoint (get the name from `make describe_stacks`)
+12. Copy the endpoint stack outputs to `.env`
     ```bash
-    uv run \
-        --env-file .env \
-        python -m scripts.invoke_endpoint \
-            <endpoint-name>
+    make describe_stacks
     ```
+13. Test the whole pipeline by invoking the endpoint proxy Lambda
+    ```bash
+    set -a; source .env; set +a
+    aws lambda invoke \
+        --function-name $LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME \
+        --cli-binary-format raw-in-base64-out \
+        /dev/stdout
+    ```
+
+### Updating the Lambda code
+The following command will build the Lambda code, upload it to S3 and update both Lambdas to point to the new code.
+```bash
+make update_lambdas
+```
 
 ## Notes
 Used for saving debug commands.
