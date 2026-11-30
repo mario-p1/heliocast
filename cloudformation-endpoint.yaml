@@ -45,7 +45,6 @@ Resources:
           ServerlessConfig:
             MaxConcurrency: 1
             MemorySizeInMB: 1024
-            ProvisionedConcurrency: 1
 
   Sarah3PredictorEndpoint:
     Type: AWS::SageMaker::Endpoint
