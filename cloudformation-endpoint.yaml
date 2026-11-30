@@ -15,11 +15,15 @@ Parameters:
 
   MlflowTrackingUri:
     Type: String
-    Description: URI of the mlflow app
+    Description: URI of the Mlflow app
 
   ModelUri:
     Type: String
-    Description: URI of the mlflow model (e.g. models:/SARAH3-predictor/3)
+    Description: URI of the Mlflow model (e.g. models:/SARAH3-predictor/3)
+  
+  ModelNameVersion:
+    Type: String
+    Description: Name and version of the Mlflow model (e.g. SARAH3-predictor-3)
   
   LambdaEndpointProxyRoleArn:
     Type: String
@@ -40,7 +44,7 @@ Resources:
     Type: AWS::SageMaker::EndpointConfig
     Properties:
       ProductionVariants:
-        - VariantName: AllTraffic
+        - VariantName: !Sub "AllTraffic-${ModelNameVersion}"
           ModelName: !GetAtt Sarah3PredictorModel.ModelName
           ServerlessConfig:
             MaxConcurrency: 1

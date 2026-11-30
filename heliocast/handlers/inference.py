@@ -8,13 +8,14 @@ import boto3
 
 from heliocast import openmeteo
 from heliocast.features import build_tree_features
-from heliocast.utils import LOCATIONS, config, get_current_utc_date
+from heliocast.utils import LOCATIONS, config, get_current_utc_date, setup_logging
 
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
+setup_logging()
 
 
 def lambda_handler(event: dict, context: Any):
+
     # Skopje is the only city with available model, use that for inference
     lat = LOCATIONS["SKOPJE"]["LAT"]
     long = LOCATIONS["SKOPJE"]["LONG"]
@@ -63,6 +64,9 @@ def lambda_handler(event: dict, context: Any):
         ContentType="text/csv",
         Body=features_df.to_csv(index=False),
     )
+
+    invoked_product_variant = endpoint_response["InvokedProductionVariant"]
+    logger.info(f"Invoked production variant: {invoked_product_variant}")
 
     inference_results = json.loads(endpoint_response["Body"].read().decode())
 

@@ -48,6 +48,7 @@ def main(
             f" ExecutionRoleArn={config.SAGEMAKER_ROLE_ARN}"
             f" MlflowTrackingUri={config.MLFLOW_TRACKING_URI}"
             f" ModelUri=models:/{model_version.name}/{model_version.version}"
+            f" ModelNameVersion={model_version.name}-{model_version.version}"
             f" LambdaEndpointProxyRoleArn={config.LAMBDA_ENDPOINT_PROXY_ROLE_ARN}"
         ),
         check=False,
