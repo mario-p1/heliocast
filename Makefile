@@ -45,11 +45,23 @@ upload_lambda: build/lambda.zip
 		s3://$(CODE_BUCKET)/fetch_data_function.zip
 	
 .PHONY: deploy
-deploy_lambda: upload_lambda
+update_fetch_data_lambda: upload_lambda
 	aws lambda update-function-code \
 		--function-name $(FETCH_DATA_FUNCTION_NAME) \
 		--s3-bucket $(CODE_BUCKET) \
-		--s3-key fetch_data_function.zip
+		--s3-key fetch_data_function.zip \
+		--output off 
+
+.PHONY: deploy_endpoint_proxy_lambda
+update_endpoint_proxy_lambda: upload_lambda
+	aws lambda update-function-code \
+		--function-name $(LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME) \
+		--s3-bucket $(CODE_BUCKET) \
+		--s3-key fetch_data_function.zip \
+		--output off
+
+.PHONY: update_lambdas
+update_lambdas: upload_lambda update_fetch_data_lambda update_endpoint_proxy_lambda
 
 .PHONY: describe_stacks
 describe_stacks:
