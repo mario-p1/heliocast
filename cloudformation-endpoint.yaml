@@ -5,6 +5,10 @@ Parameters:
     Type: String
     Description: S3 bucket name where the code is stored
 
+  DataBucket:
+    Type: String
+    Description: S3 data bucket name
+
   ImageUri:
     Type: String
     Description: URI of the container image for the model
@@ -68,6 +72,7 @@ Resources:
       MemorySize: 512
       Environment:
         Variables:
+          DATA_BUCKET: !Ref DataBucket
           SARAH3_PREDICTOR_ENDPOINT_NAME: !GetAtt Sarah3PredictorEndpoint.EndpointName
 
 Outputs:
