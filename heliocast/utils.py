@@ -88,6 +88,10 @@ def get_current_utc_date() -> datetime:
     return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+def get_current_utc_dt() -> datetime:
+    return datetime.now(UTC)
+
+
 def timeit(func: Callable) -> Callable:
     def wrapper(*args, **kwargs):
         start_time = time.time()

@@ -1,14 +1,21 @@
+import datetime as dt
 import json
 import logging
 from collections import defaultdict
-from datetime import timedelta
 from typing import Any
 
 import boto3
 
 from heliocast import openmeteo
 from heliocast.features import build_tree_features
-from heliocast.utils import LOCATIONS, config, get_current_utc_date, setup_logging
+from heliocast.storage import append_jsonl, get_predictions_file_key
+from heliocast.utils import (
+    LOCATIONS,
+    config,
+    get_current_utc_date,
+    get_current_utc_dt,
+    setup_logging,
+)
 
 logger = logging.getLogger(__name__)
 setup_logging()
@@ -20,14 +27,21 @@ def lambda_handler(event: dict, context: Any):
     lat = LOCATIONS["SKOPJE"]["LAT"]
     long = LOCATIONS["SKOPJE"]["LONG"]
 
-    inference_date = get_current_utc_date()
+    inference_date = None
+    if event.get("inference_date", None) is not None:
+        inference_date = dt.date.fromisoformat(event["inference_date"])
+        logger.info(f"Using inference date from event: {inference_date}")
+    else:
+        inference_date = get_current_utc_date().date()
+        logger.info(f"Using current UTC date for inference: {inference_date}")
+
     fetch_previous_days = 10
-    logger.info(f"Running inference for {inference_date.date()} at ({lat}, {long})")
+    logger.info(f"Running inference for {inference_date} at ({lat}, {long})")
 
     raw_df = openmeteo.fetch_sarah3_radiation(
         latitude=lat,
         longitude=long,
-        start_date=(inference_date - timedelta(days=fetch_previous_days)).strftime(
+        start_date=(inference_date - dt.timedelta(days=fetch_previous_days)).strftime(
             "%Y-%m-%d"
         ),
         end_date=inference_date.strftime("%Y-%m-%d"),
@@ -37,7 +51,7 @@ def lambda_handler(event: dict, context: Any):
     features_df = build_tree_features(raw_df)
 
     # Get only current day
-    features_df = features_df.loc[lambda x: x.index.date >= inference_date.date()]
+    features_df = features_df.loc[lambda x: x.index.date >= inference_date]
 
     # Filter columns
     features_df = features_df[
@@ -83,5 +97,22 @@ def lambda_handler(event: dict, context: Any):
         date = index.strftime("%Y-%m-%d")
         hour = int(row["hour"])
         predictions[date][hour] = float(row["prediction"])
+
+    # Log predictions to S3
+    model_name, model_version = invoked_product_variant.removeprefix(
+        "AllTraffic-"
+    ).rsplit("-", 1)
+
+    records = results_df.assign(
+        model_name=model_name,
+        model_version=model_version,
+        run_time=get_current_utc_dt().to_isoformat(),
+        prediction_for_date=results_df.index.strftime("%Y-%m-%d"),
+    ).to_dict("records")
+
+    predictions_file_key = get_predictions_file_key(lat, long, inference_date.year)
+    append_jsonl(predictions_file_key, records)
+
+    logger.info(f"Logged {len(records)} predictions to {predictions_file_key}")
 
     return {"statusCode": 200, "result": predictions}

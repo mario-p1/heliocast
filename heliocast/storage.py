@@ -36,6 +36,10 @@ def get_run_prefix(latitude: str, longitude: str):
     return f"runs/lat={latitude},long={longitude}/"
 
 
+def get_predictions_file_key(latitude: str, longitude: str, year: int):
+    return f"predictions/lat={latitude},long={longitude}/year={year}/predictions.jsonl"
+
+
 def write_state(prefix: str, last_date: str):
     s3.put_object(
         Bucket=config.DATA_BUCKET,
@@ -65,6 +69,22 @@ def write_csv(file_key: str, df: pd.DataFrame, index: bool = True):
 def read_s3_csv(file_key: str):
     obj = s3.get_object(Bucket=config.DATA_BUCKET, Key=file_key)
     return pd.read_csv(obj["Body"])
+
+
+def append_jsonl(file_key: str, records: list[dict]) -> None:
+    existing = ""
+    try:
+        obj = s3.get_object(Bucket=config.DATA_BUCKET, Key=file_key)
+        existing = obj["Body"].read().decode()
+    except s3.exceptions.NoSuchKey:
+        pass
+
+    new_lines = "\n".join(json.dumps(record) for record in records) + "\n"
+    s3.put_object(
+        Bucket=config.DATA_BUCKET,
+        Key=file_key,
+        Body=existing + new_lines,
+    )
 
 
 def find_files_at_loc(at_location_prefix: str, filename_end: str) -> list[str]:
