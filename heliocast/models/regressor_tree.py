@@ -1,4 +1,3 @@
-import json
 import logging
 from pathlib import Path
 from typing import Annotated
@@ -7,21 +6,43 @@ import mlflow
 import pandas as pd
 import typer
 import xgboost as xgb
+from mlflow.models import infer_signature
 
 from heliocast.data import split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
-OUTPUT_DIR = Path("/opt/ml/output/data")
 MODEL_DIR = Path("/opt/ml/model")
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 
+def find_best_iteration(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    X_valid: pd.DataFrame,
+    y_valid: pd.Series,
+) -> int:
+    logger.info("Finding best iteration for XGBoost model...")
+    model_find_iteration = xgb.XGBRegressor(n_estimators=1000, early_stopping_rounds=50)
+    model_find_iteration.fit(
+        X_train, y_train, eval_set=[(X_valid, y_valid)], verbose=100
+    )
+    logger.info(f"Best iteration: {model_find_iteration.best_iteration}")
+
+    return model_find_iteration.best_iteration
+
+
+def train_model(X: pd.DataFrame, y: pd.Series, n_estimators: int) -> xgb.XGBRegressor:
+    model = xgb.XGBRegressor(n_estimators=n_estimators)
+    model.fit(X, y)
+
+    return model
+
+
 def main(
     input_dir: Annotated[Path, typer.Option()] = INPUT_DIR,
-    output_dir: Annotated[Path, typer.Option()] = OUTPUT_DIR,
     model_dir: Annotated[Path, typer.Option()] = MODEL_DIR,
     train_size: Annotated[float, typer.Option()] = 0.9,
     valid_size: Annotated[float, typer.Option()] = 0.05,
@@ -45,39 +66,41 @@ def main(
     X_valid, y_valid = valid_df.drop(columns=target), valid_df[target]
     X_test, y_test = test_df.drop(columns=target), test_df[target]
 
-    logger.info("Finding best iteration for XGBoost model...")
-    model_find_iteration = xgb.XGBRegressor(n_estimators=1000, early_stopping_rounds=50)
-    model_find_iteration.fit(
-        X_train, y_train, eval_set=[(X_valid, y_valid)], verbose=100
+    best_iteration = find_best_iteration(X_train, y_train, X_valid, y_valid)
+
+    logger.info("Training XGBoost model on train and valid for evaluation...")
+    eval_model = train_model(
+        pd.concat([X_train, X_valid]), pd.concat([y_train, y_valid]), best_iteration
     )
-    logger.info(f"Best iteration: {model_find_iteration.best_iteration}")
+    test_preds = eval_model.predict(X_test)
+    test_metrics = calculate_metrics(y_test.to_numpy(), test_preds)
+    logger.info(f"Test metrics: {test_metrics}")
 
-    logger.info("Training final XGBoost model...")
-    mlflow.xgboost.autolog()
-    final_model = xgb.XGBRegressor(n_estimators=model_find_iteration.best_iteration)
-    with mlflow.start_run() as run:
-        final_model.fit(X_train, y_train)
+    logger.info("Training final XGBoost model on all data...")
+    X, y = features_df.drop(columns=target), features_df[target]
+    final_model = train_model(X, y, best_iteration)
 
-        logger.info("Evaluating final model...")
-        test_metrics = calculate_metrics(y_test.to_numpy(), final_model.predict(X_test))
-        mlflow.models.evaluate(
-            model=f"runs:/{run.info.run_id}/model",
-            data=valid_df,
-            targets="target",
-            model_type="regressor",
-        )
-        logger.info(f"Test metrics: {test_metrics}")
-
-    with open(output_dir / "info.json", "w") as f:
-        json.dump(
+    with mlflow.start_run():
+        mlflow.log_params(final_model.get_params())
+        mlflow.log_params(
             {
                 "train_period": f"{train_df.index[0]} to {train_df.index[-1]}",
                 "valid_period": f"{valid_df.index[0]} to {valid_df.index[-1]}",
                 "test_period": f"{test_df.index[0]} to {test_df.index[-1]}",
-                "test_metrics": test_metrics,
-            },
-            f,
-            indent=4,
+                "model_type": "xgboost",
+            }
+        )
+        mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
+        mlflow.xgboost.log_model(
+            final_model,
+            name="model",
+            signature=infer_signature(X, final_model.predict(X)),
+        )
+        mlflow.models.evaluate(
+            data=test_df.assign(prediction=test_preds),
+            targets="target",
+            predictions="prediction",
+            model_type="regressor",
         )
 
     final_model.save_model(model_dir / "model.json")
