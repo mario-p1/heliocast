@@ -3,7 +3,7 @@ from typing import Any
 import pandas as pd
 
 from heliocast import openmeteo, storage
-from heliocast.utils import get_current_utc_date
+from heliocast.utils import config, get_current_utc_date
 
 DEFAULT_START_DATE = "1990-01-01"
 
@@ -43,7 +43,7 @@ def lambda_handler(event: dict, context: Any):
         )
 
         file_key = storage.get_year_sarah3_file_key(location_prefix, year)
-        if storage.file_exists(storage.data_bucket, file_key):
+        if storage.file_exists(config.DATA_BUCKET, file_key):
             df_old = storage.read_s3_csv(file_key)
             df_old["datetime"] = pd.to_datetime(df_old["datetime"], utc=True)
             df_year = pd.concat([df_old, df_year])
