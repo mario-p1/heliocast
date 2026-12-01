@@ -24,7 +24,7 @@ def lambda_handler(event: dict, context: Any):
     location_prefix = storage.get_raw_data_prefix(lat, long)
 
     start_date = event.get("start_date") or resolve_start_date(location_prefix)
-    end_date = event.get("end_date") or get_current_utc_date().strftime("%Y-%m-%d")
+    end_date = event.get("end_date") or get_current_utc_date().isoformat()
 
     if start_date > end_date:
         return {"statusCode": 200, "result": "No new data to fetch."}

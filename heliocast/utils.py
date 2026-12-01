@@ -1,8 +1,8 @@
+import datetime as dt
 import logging
 import os
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 LOCATIONS = {"SKOPJE": {"LAT": "42.00", "LONG": "21.43"}}
 
@@ -81,15 +81,15 @@ def setup_logging() -> None:
 
 
 def timestamp_to_str(ts: int) -> str:
-    return datetime.fromtimestamp(ts, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+    return dt.datetime.fromtimestamp(ts, tz=dt.UTC).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def get_current_utc_date() -> datetime:
-    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+def get_current_utc_date() -> dt.date:
+    return dt.datetime.now(dt.UTC).date()
 
 
-def get_current_utc_dt() -> datetime:
-    return datetime.now(UTC)
+def get_current_utc_dt() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
 
 
 def timeit(func: Callable) -> Callable:

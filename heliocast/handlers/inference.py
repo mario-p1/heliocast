@@ -32,7 +32,7 @@ def lambda_handler(event: dict, context: Any):
         inference_date = dt.date.fromisoformat(event["inference_date"])
         logger.info(f"Using inference date from event: {inference_date}")
     else:
-        inference_date = get_current_utc_date().date()
+        inference_date = get_current_utc_date()
         logger.info(f"Using current UTC date for inference: {inference_date}")
 
     fetch_previous_days = 10
@@ -41,10 +41,10 @@ def lambda_handler(event: dict, context: Any):
     raw_df = openmeteo.fetch_sarah3_radiation(
         latitude=lat,
         longitude=long,
-        start_date=(inference_date - dt.timedelta(days=fetch_previous_days)).strftime(
-            "%Y-%m-%d"
-        ),
-        end_date=inference_date.strftime("%Y-%m-%d"),
+        start_date=(
+            inference_date - dt.timedelta(days=fetch_previous_days)
+        ).isoformat(),
+        end_date=inference_date.isoformat(),
     ).set_index("datetime")
     logger.info(f"Fetched {len(raw_df)} rows of raw data")
 
@@ -106,7 +106,7 @@ def lambda_handler(event: dict, context: Any):
     records = results_df.assign(
         model_name=model_name,
         model_version=model_version,
-        run_time=get_current_utc_dt().to_isoformat(),
+        run_time=get_current_utc_dt().isoformat(),
         prediction_for_date=results_df.index.strftime("%Y-%m-%d"),
     ).to_dict("records")
 
