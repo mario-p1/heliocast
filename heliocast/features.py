@@ -1,14 +1,12 @@
 import numpy as np
 import pandas as pd
 
+from heliocast.data import resample_to_hourly
+
 
 def wma(s: pd.Series, window: int) -> pd.Series:
     weights = np.arange(1, window + 1)
     return s.rolling(window).apply(lambda x: x.dot(weights) / weights.sum(), raw=True)
-
-
-def resample_to_hourly(df: pd.DataFrame) -> pd.DataFrame:
-    return df.resample("h", closed="right", label="right").mean()
 
 
 def build_tree_features(

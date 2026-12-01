@@ -107,7 +107,7 @@ def lambda_handler(event: dict, context: Any):
         model_name=model_name,
         model_version=model_version,
         run_time=get_current_utc_dt().isoformat(),
-        prediction_for_date=results_df.index.strftime("%Y-%m-%d"),
+        prediction_for_datetime=results_df.index.strftime("%Y-%m-%d %H:%M:%S%z"),
     ).to_dict("records")
 
     predictions_file_key = get_predictions_file_key(lat, long, inference_date.year)

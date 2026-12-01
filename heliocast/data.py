@@ -60,3 +60,7 @@ def split_train_valid_test_by_index(
         df.iloc[train_pos:valid_pos],
         df.iloc[valid_pos:test_pos],
     )
+
+
+def resample_to_hourly(df: pd.DataFrame) -> pd.DataFrame:
+    return df.resample("h", closed="right", label="right").mean()

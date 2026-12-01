@@ -1,6 +1,6 @@
 import pandas as pd
 
-from heliocast.features import resample_to_hourly
+from heliocast.data import resample_to_hourly
 
 
 def test_resample_to_hourly():
