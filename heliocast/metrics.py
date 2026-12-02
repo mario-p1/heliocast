@@ -3,21 +3,18 @@ from typing import Any
 import numpy as np
 
 
-def calculate_metrics(
-    y_true: np.ndarray, preds: np.ndarray, drop_na: bool = True
-) -> dict[str, Any]:
+def calculate_metrics(y_true: np.ndarray, preds: np.ndarray) -> dict[str, Any]:
     residuals = preds - y_true
+    daylight_residuals = residuals[y_true > 0]
 
-    if drop_na:
-        residuals = residuals[~np.isnan(residuals)]
-
-    sse = (residuals**2).sum()
     mse = (residuals**2).mean()
+    mse_daylight = (daylight_residuals**2).mean()
 
     return {
-        "sse": sse,
         "mse": mse,
         "rmse": np.sqrt(mse),
-        "residual_std": residuals.std(),
         "residual_mean": residuals.mean(),
+        "mse_daylight": mse_daylight,
+        "rmse_daylight": np.sqrt(mse_daylight),
+        "residual_mean_daylight": daylight_residuals.mean(),
     }
