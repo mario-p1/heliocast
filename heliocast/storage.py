@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import boto3
 import pandas as pd
@@ -66,9 +67,14 @@ def write_csv(file_key: str, df: pd.DataFrame, index: bool = True):
     )
 
 
-def read_s3_csv(file_key: str):
+def read_s3_csv_df(file_key: str, **kwargs: Any) -> pd.DataFrame:
     obj = s3.get_object(Bucket=config.DATA_BUCKET, Key=file_key)
-    return pd.read_csv(obj["Body"])
+    return pd.read_csv(obj["Body"], **kwargs)
+
+
+def read_s3_json_df(file_key: str, **kwargs: Any) -> pd.DataFrame:
+    obj = s3.get_object(Bucket=config.DATA_BUCKET, Key=file_key)
+    return pd.read_json(obj["Body"], lines=True, **kwargs)
 
 
 def append_jsonl(file_key: str, records: list[dict]) -> None:

@@ -1,7 +1,6 @@
 from pathlib import Path
 from typing import Annotated
 
-import pandas as pd
 import typer
 
 from heliocast.data import drop_incomplete_tail, read_sarah3
@@ -15,10 +14,7 @@ def main(
     input_dir: Annotated[Path, typer.Option()] = INPUT_DIR,
     output_dir: Annotated[Path, typer.Option()] = OUTPUT_DIR,
 ):
-    csvs = sorted(input_dir.rglob("sarah3.csv"))
-    print(f"Found {len(csvs)} files in {input_dir}")
-
-    df = read_sarah3(None, csvs=csvs, read_fn=pd.read_csv)
+    df = read_sarah3(input_dir, locally=True)
 
     features_df = build_tree_features(drop_incomplete_tail(df))
 

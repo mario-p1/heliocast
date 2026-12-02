@@ -8,7 +8,7 @@ import typer
 import xgboost as xgb
 from mlflow.models import infer_signature
 
-from heliocast.data import split_train_valid_test_by_index
+from heliocast.data import read_features, split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
@@ -51,9 +51,7 @@ def main(
 
     mlflow.set_experiment("SARAH3-predictor")
 
-    features_df = pd.read_csv(
-        input_dir / "tree_features.csv", index_col="datetime", parse_dates=True
-    )
+    features_df = read_features(input_dir / "tree_features.csv", locally=True)
 
     logger.info(f"Loaded {len(features_df)} rows from {input_dir}")
 

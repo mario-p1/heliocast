@@ -1,29 +1,29 @@
+from pathlib import Path
+
 import pandas as pd
 
-from heliocast.storage import find_files_at_loc, read_s3_csv
+from heliocast.storage import find_files_at_loc, read_s3_csv_df, read_s3_json_df
 
 
-def read_sarah3(
-    location_prefix: str | None,
-    csvs: list[str] | None = None,
-    read_fn=read_s3_csv,
-) -> pd.DataFrame:
+def read_sarah3(folder: str | Path, *, locally: bool = False) -> pd.DataFrame:
     """
-    Arguments:
-    location_prefix: str | None
-        The prefix of the location where the CSV files are stored.
-        It is required when `csvs` is None, and ignored otherwise.
-    csvs: list[str] | None
-        A list of CSV file paths to read. If None, the function read all CSV.
+    Reads all `sarah3.csv` files under `folder`, from S3 (prefix) or locally.
     """
-    if csvs is None:
-        csvs = find_files_at_loc(location_prefix, "/sarah3.csv")
-
-    dfs = [read_fn(csv) for csv in csvs]
+    if locally:
+        dfs = [pd.read_csv(csv) for csv in sorted(Path(folder).rglob("sarah3.csv"))]
+    else:
+        dfs = [
+            read_s3_csv_df(csv) for csv in find_files_at_loc(str(folder), "/sarah3.csv")
+        ]
     df = pd.concat(dfs, ignore_index=True)
 
     df["datetime"] = pd.to_datetime(df["timestamp"], unit="s", utc=True)
     return df.set_index("datetime")
+
+
+def read_features(path, *, locally=False) -> pd.DataFrame:
+    df = pd.read_csv(path) if locally else read_s3_csv_df(path)
+    return df.assign(datetime=pd.to_datetime(df["datetime"])).set_index("datetime")
 
 
 def drop_incomplete_tail(df: pd.DataFrame) -> pd.DataFrame:

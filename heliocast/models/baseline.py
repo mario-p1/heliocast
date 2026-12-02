@@ -2,10 +2,9 @@ from pathlib import Path
 from typing import Annotated
 
 import mlflow
-import pandas as pd
 import typer
 
-from heliocast.data import split_train_valid_test_by_index
+from heliocast.data import read_features, split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
@@ -16,9 +15,7 @@ def main(
     train_size: Annotated[float, typer.Option()] = 0.9,
     valid_size: Annotated[float, typer.Option()] = 0.05,
 ):
-    features_df = pd.read_csv(
-        input_dir / "tree_features.csv", index_col="datetime", parse_dates=True
-    )
+    features_df = read_features(input_dir / "tree_features.csv", locally=True)
     print(f"Loaded {len(features_df)} rows from {input_dir}")
 
     mlflow.set_experiment("SARAH3-predictor")
