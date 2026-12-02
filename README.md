@@ -27,8 +27,10 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 ### Retraining backtest
 Does retraining help compared to a static model? See [`notebooks/retraining_backtest.ipynb`](notebooks/retraining_backtest.ipynb).
 
-The static model is trained on data up to 2004 and predicts 2005-2026.
+Two static models, trained on data up to 2004 and up to 2009, predict 2010-2026.
 The retrained model is trained each year on all data up to the end of the previous year and predicts the current year.
+
+Result: the retrained model scored the lowest RMSE over 2010-2026, dropping it from 106.81 (static 2004) to 105.50, an improvement of about 1.2%.
 
 ## Setup from scratch
 ### Requirements
