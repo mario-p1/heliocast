@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 
-def find_best_iteration(
+def find_best_n_estimators(
     X_train: pd.DataFrame,
     y_train: pd.Series,
     X_valid: pd.DataFrame,
@@ -31,7 +31,7 @@ def find_best_iteration(
     )
     logger.info(f"Best iteration: {model_find_iteration.best_iteration}")
 
-    return model_find_iteration.best_iteration
+    return model_find_iteration.best_iteration + 1
 
 
 def train_model(X: pd.DataFrame, y: pd.Series, n_estimators: int) -> xgb.XGBRegressor:
@@ -66,7 +66,7 @@ def main(
     X_valid, y_valid = valid_df.drop(columns=target), valid_df[target]
     X_test, y_test = test_df.drop(columns=target), test_df[target]
 
-    best_iteration = find_best_iteration(X_train, y_train, X_valid, y_valid)
+    best_iteration = find_best_n_estimators(X_train, y_train, X_valid, y_valid)
 
     logger.info("Training XGBoost model on train and valid for evaluation...")
     eval_model = train_model(

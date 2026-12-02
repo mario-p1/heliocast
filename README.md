@@ -23,6 +23,13 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 - **SageMaker Domain**: Studio domain and user profile
 - **IAM**: Lambda and SageMaker execution roles
 
+## Experiments
+### Retraining backtest
+Does retraining help compared to a static model? See [`notebooks/retraining_backtest.ipynb`](notebooks/retraining_backtest.ipynb).
+
+The static model is trained on data up to 2004 and predicts 2005-2026.
+The retrained model is trained each year on all data up to the end of the previous year and predicts the current year.
+
 ## Setup from scratch
 ### Requirements
 - `uv`
