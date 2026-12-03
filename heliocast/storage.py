@@ -72,7 +72,7 @@ def read_s3_csv_df(file_key: str, **kwargs: Any) -> pd.DataFrame:
     return pd.read_csv(obj["Body"], **kwargs)
 
 
-def read_s3_json_df(file_key: str, **kwargs: Any) -> pd.DataFrame:
+def read_s3_jsonl_df(file_key: str, **kwargs: Any) -> pd.DataFrame:
     obj = s3.get_object(Bucket=config.DATA_BUCKET, Key=file_key)
     return pd.read_json(obj["Body"], lines=True, **kwargs)
 

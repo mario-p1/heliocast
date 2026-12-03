@@ -3,6 +3,9 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from pathlib import Path
+
+LOCAL_DATA_ROOT = Path(__file__).resolve().parent.parent / "data"
 
 LOCATIONS = {"SKOPJE": {"LAT": "42.00", "LONG": "21.43"}}
 

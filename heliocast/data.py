@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from heliocast.storage import find_files_at_loc, read_s3_csv_df, read_s3_json_df
+from heliocast.storage import find_files_at_loc, read_s3_csv_df, read_s3_jsonl_df
 
 
 def read_sarah3(folder: str | Path, *, locally: bool = False) -> pd.DataFrame:
@@ -24,6 +24,14 @@ def read_sarah3(folder: str | Path, *, locally: bool = False) -> pd.DataFrame:
 def read_features(path, *, locally=False) -> pd.DataFrame:
     df = pd.read_csv(path) if locally else read_s3_csv_df(path)
     return df.assign(datetime=pd.to_datetime(df["datetime"])).set_index("datetime")
+
+
+def read_predictions(path, *, locally=False) -> pd.DataFrame:
+    df = pd.read_json(path, lines=True) if locally else read_s3_jsonl_df(path)
+    return df.assign(
+        prediction_for_datetime=pd.to_datetime(df["prediction_for_datetime"]),
+        run_time=pd.to_datetime(df["run_time"]),
+    )
 
 
 def drop_incomplete_tail(df: pd.DataFrame) -> pd.DataFrame:
