@@ -1,3 +1,4 @@
+import datetime as dt
 import logging
 from pathlib import Path
 from typing import Annotated
@@ -12,7 +13,7 @@ from heliocast.data import read_features, split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
-MODEL_DIR = Path("/opt/ml/model")
+
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -43,15 +44,21 @@ def train_model(X: pd.DataFrame, y: pd.Series, n_estimators: int) -> xgb.XGBRegr
 
 def main(
     input_dir: Annotated[Path, typer.Option()] = INPUT_DIR,
-    model_dir: Annotated[Path, typer.Option()] = MODEL_DIR,
     train_size: Annotated[float, typer.Option()] = 0.9,
     valid_size: Annotated[float, typer.Option()] = 0.05,
+    as_of: Annotated[dt.date | None, typer.Option()] = None,
 ):
     logger.info("Starting training of XGBoost regression model...")
 
     mlflow.set_experiment("SARAH3-predictor")
 
     features_df = read_features(input_dir / "tree_features.csv", locally=True)
+
+    if as_of is not None:
+        features_df = features_df[
+            features_df.index.date <= pd.to_datetime(as_of).date()
+        ]
+        logger.info(f"Filtering features to only include data up to {as_of}")
 
     logger.info(f"Loaded {len(features_df)} rows from {input_dir}")
 
@@ -78,31 +85,75 @@ def main(
     X, y = features_df.drop(columns=target), features_df[target]
     final_model = train_model(X, y, best_iteration)
 
+    _log_mlflow(
+        train_size=train_size,
+        valid_size=valid_size,
+        features_df=features_df,
+        train_df=train_df,
+        valid_df=valid_df,
+        test_df=test_df,
+        eval_model=eval_model,
+        test_metrics=test_metrics,
+        X=X,
+        final_model=final_model,
+    )
+
+    logger.info("Training complete. Model and metrics logged to MLflow.")
+
+
+def _log_mlflow(
+    *,
+    train_size,
+    valid_size,
+    features_df,
+    train_df,
+    valid_df,
+    test_df,
+    eval_model,
+    test_metrics,
+    X,
+    final_model,
+):
     with mlflow.start_run():
-        mlflow.log_params(final_model.get_params())
         mlflow.log_params(
             {
-                "train_period": f"{train_df.index[0]} to {train_df.index[-1]}",
-                "valid_period": f"{valid_df.index[0]} to {valid_df.index[-1]}",
-                "test_period": f"{test_df.index[0]} to {test_df.index[-1]}",
+                f"xgb_{k}": v
+                for k, v in final_model.get_params().items()
+                if v is not None
+            }
+        )
+        mlflow.log_params(
+            {
+                "train_size": train_size,
+                "valid_size": valid_size,
+                "early_stop_train_start": train_df.index.min().isoformat(),
+                "early_stop_train_end": train_df.index.max().isoformat(),
+                "early_stop_valid_start": valid_df.index.min().isoformat(),
+                "early_stop_valid_end": valid_df.index.max().isoformat(),
+                "eval_train_start": train_df.index.min().isoformat(),
+                "eval_train_end": valid_df.index.max().isoformat(),
+                "eval_test_start": test_df.index.min().isoformat(),
+                "eval_test_end": test_df.index.max().isoformat(),
+                "final_train_start": features_df.index.min().isoformat(),
+                "final_train_end": features_df.index.max().isoformat(),
                 "model_type": "xgboost",
             }
         )
         mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
+
+        mlflow.models.evaluate(
+            model=eval_model.predict,
+            data=test_df,
+            targets="target",
+            model_type="regressor",
+        )
+
+        # Log final model
         mlflow.xgboost.log_model(
             final_model,
             name="model",
             signature=infer_signature(X, final_model.predict(X)),
         )
-        mlflow.models.evaluate(
-            data=test_df.assign(prediction=test_preds),
-            targets="target",
-            predictions="prediction",
-            model_type="regressor",
-        )
-
-    final_model.save_model(model_dir / "model.json")
-    logger.info(f"Saved model to {model_dir / 'model.json'}")
 
 
 if __name__ == "__main__":

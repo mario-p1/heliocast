@@ -26,6 +26,8 @@ ml = [
     "xgboost>=3.4.1",
     "typer>=0.27.3",
     "plotly>=5.24.1",
+    "matplotlib>=3.11.2",
+    "shap>=0.54.1",
 ]
 
 

@@ -72,7 +72,7 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
         --payload '{"lat": "42.00", "long": "21.43"}' \
         /dev/stdout
     ```
-8. Run preprocessing and wait for it to finish
+8. Start the preprocessing on SageMaker preprocessing job
     ```bash
     uv run \
         --env-file .env \
@@ -80,11 +80,11 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
             --lat 42.00 \
             --long 21.43
     ```
-9. Train the model
+9. Train the model on SageMaker training job
     ```bash
     uv run \
         --env-file .env \
-        python -m scripts.run_train \
+        python -m scripts.start_train \
             --lat 42.00 \
             --long 21.43
     ```
