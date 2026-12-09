@@ -30,6 +30,7 @@ def read_predictions(path, *, locally=False) -> pd.DataFrame:
     df = pd.read_json(path, lines=True) if locally else read_s3_jsonl_df(path)
     return df.assign(
         prediction_for_datetime=pd.to_datetime(df["prediction_for_datetime"]),
+        model_version=df["model_version"].astype(int),
         run_time=pd.to_datetime(df["run_time"]),
     )
 
