@@ -74,6 +74,10 @@ class _Config:
     def SARAH3_PREDICTOR_ENDPOINT_NAME(self) -> str:
         return os.environ["SARAH3_PREDICTOR_ENDPOINT_NAME"]
 
+    @property
+    def LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME(self) -> str:
+        return os.environ["LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME"]
+
 
 # Singleton config object
 config = _Config()
