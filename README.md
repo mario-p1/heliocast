@@ -23,6 +23,13 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 - **SageMaker Domain**: Studio domain and user profile
 - **IAM**: Lambda and SageMaker execution roles
 
+## Monitoring
+SARAH-3 data arrives with a 2-day delay.
+Once a day's data is received, a report is generated comparing the predictions with the ground truth.
+Sample report:
+
+![Performance report](docs/performance_report.png)
+
 ## Experiments
 ### Retraining backtest
 Does retraining help compared to a static model? See [`notebooks/retraining_backtest.ipynb`](notebooks/retraining_backtest.ipynb).
