@@ -44,6 +44,7 @@ def data_drift_report(
     preds_df: pd.DataFrame,
     train_data_cutoff: dt.datetime,
 ) -> None:
+    # TODO: Enable data versioning before enabling data drift report.
     columns_to_watch = ["lag_49", "lag_72", "lag_168", "hour_mean_7d"]
     data_defition = DataDefinition(numerical_columns=columns_to_watch)
 

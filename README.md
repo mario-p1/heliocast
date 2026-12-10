@@ -3,13 +3,28 @@
 Time series analysis and forecasting of solar radiation, based on satellite data.
 Models are trained on SageMaker, tracked in MLflow and deployed to a serverless endpoint.
 
-## ML workflow
-1. **Fetch**: the Lambda saves raw radiation data to S3
-2. **Preprocess**: a SageMaker Processing job builds features from the raw data and saves them to S3
-3. **Train**: a SageMaker Training job trains the model and logs it to MLflow
-4. **Register**: the chosen model is registered manually in the MLflow UI
-5. **Deploy**: the registered model is deployed to a SageMaker serverless endpoint
-6. **Predict**: the endpoint returns predictions
+## Workflow Diagram
+```mermaid
+flowchart LR
+    dailySchedule(["<b>TODO</b><br/>EventBridge<br/>daily schedule"]) -->|"triggers"| fetch
+    monthlySchedule(["<b>TODO</b><br/> EventBridge<br/>monthly schedule"]) -->|"triggers"| retraining
+    fetch["1. Fetch Lambda<br/>Fetch and save data"] -->|"S3 raw/"| retraining
+    subgraph retraining["Monthly retraining"]
+        preprocess["2. SageMaker Processing: builds features"] --> |"S3 features/"| train
+        train["3. SageMaker Training: XGBoost regression"]
+    end
+    train --> mlflowRun
+    mlflowRun["Mlflow run:<br/>params, test metrics, evaluations, artifacts"] --> manualRegister
+    manualRegister["4. Register<br/>manually in MLflow"] --> deploy
+    autoRegister["<b>TODO</b><br/> 4. Register<br/>automatically (if criteria met)"] --> deploy
+    deploy["5. Deploy<br/>deploy_model.py: endpoint CloudFormation stack"] --> predict
+    predict["6. Predict<br/>Lambda proxy: features, endpoint, predictions.jsonl"] --> monitor
+    monitor["7. Monitor<br/>Evidently generates regression report"]
+    fetch -.->|"ground truth, 2-day delay"| monitor
+    mlflowRun -.->|"model metadata"| monitor
+    mlflowRun--> autoRegister    
+```
+
 
 ## AWS architecture
 - **CloudFormation**: main stack and a separate endpoint stack
