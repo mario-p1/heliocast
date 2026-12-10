@@ -1155,7 +1155,7 @@ wheels = [
 name = "heliocast"
 version = "0.1.0"
 source = { virtual = "." }
-default-groups = ["dev", "ml"]
+default-groups = ["dev", "full"]
 dependencies = [
     { name = "boto3" },
     { name = "botocore", extra = ["crt"] },
@@ -1169,7 +1169,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-ml = [
+full = [
     { name = "evidently" },
     { name = "matplotlib" },
     { name = "mlflow" },
@@ -1197,7 +1197,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.3" },
 ]
-ml = [
+full = [
     { name = "evidently", specifier = ">=0.7.23" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mlflow", specifier = ">=3.17.2" },

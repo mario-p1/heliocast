@@ -15,7 +15,7 @@ WORKDIR /opt/program
 
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-default-groups --group ml --no-install-project
+    uv sync --frozen --no-default-groups --group full --no-install-project
 
 COPY --chmod=755 serve.sh /usr/local/bin/serve
 COPY heliocast heliocast
