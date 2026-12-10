@@ -56,6 +56,7 @@ Resources:
             Principal:
               Service:
                 - lambda.amazonaws.com
+                - scheduler.amazonaws.com
             Action:
               - sts:AssumeRole
       ManagedPolicyArns:
@@ -76,6 +77,17 @@ Resources:
       Environment:
         Variables:
           DATA_BUCKET: !Ref DataBucket
+
+  FetchDataSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: 'cron(0 10 * * ? *)'
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt FetchDataFunction.Arn
+        RoleArn: !GetAtt DataPipelineFunctionRole.Arn
+        Input: '{}'
 
   LambdaEndpointProxyRole:
     Type: AWS::IAM::Role

@@ -3,7 +3,7 @@ from typing import Any
 import pandas as pd
 
 from heliocast import openmeteo, storage
-from heliocast.utils import config, get_current_utc_date
+from heliocast.utils import LOCATIONS, config, get_current_utc_date
 
 DEFAULT_START_DATE = "1990-01-01"
 
@@ -18,8 +18,8 @@ def resolve_start_date(location_prefix: str) -> str:
 
 
 def lambda_handler(event: dict, context: Any):
-    lat = event["lat"]
-    long = event["long"]
+    lat = event.get("lat", LOCATIONS["SKOPJE"]["LAT"])
+    long = event.get("long", LOCATIONS["SKOPJE"]["LONG"])
 
     location_prefix = storage.get_raw_data_prefix(lat, long)
 
