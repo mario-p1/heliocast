@@ -65,6 +65,12 @@ update_lambdas: upload_lambda update_fetch_data update_endpoint_proxy
 
 .PHONY: describe_stacks
 describe_stacks:
+	@echo "=== ARTIFACTS STACK ==="
+	@aws cloudformation describe-stacks \
+		--stack-name $(ARTIFACTS_STACK_NAME) \
+		--query 'Stacks[0].Outputs[].[Description,OutputValue]' \
+		--output text | tr '\t' '='
+
 	@echo "=== MAIN STACK ==="
 	@aws cloudformation describe-stacks \
 		--stack-name $(MAIN_STACK_NAME) \
@@ -77,14 +83,21 @@ describe_stacks:
 		--query 'Stacks[0].Outputs[].[Description,OutputValue]' \
 		--output text | tr '\t' '='
 
-.PHONY: deploy_cloudformation
-deploy_cloudformation:
+.PHONY: deploy_cf_artifacts
+deploy_cf_artifacts:
+	aws cloudformation deploy \
+		--template-file cloudformation-artifacts.yaml \
+		--stack-name $(ARTIFACTS_STACK_NAME)
+
+.PHONY: deploy_cf
+deploy_cf:
 	aws cloudformation deploy \
 		--template-file cloudformation.yaml \
 		--stack-name $(MAIN_STACK_NAME) \
 		--capabilities CAPABILITY_IAM \
 		--parameter-overrides \
 			CodeBucket=${CODE_BUCKET} \
+			ImageRepoUri=${IMAGE_REPO_URI} \
 			VpcId=${VPC_ID} \
 			SubnetIds=${SUBNET_IDS}	
 

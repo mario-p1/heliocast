@@ -27,7 +27,7 @@ flowchart LR
 
 
 ## AWS architecture
-- **CloudFormation**: main stack and a separate endpoint stack
+- **CloudFormation**: artifacts stack (code bucket and ECR), main stack and a separate endpoint stack
 - **S3**: raw data, features, training outputs and MLflow artifacts
 - **Lambda**: fetches SARAH-3 radiation data from Open-Meteo into S3, and proxies requests to the endpoint
 - **ECR**: shared Docker image for preprocessing, training and serving
@@ -70,22 +70,23 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
     uv sync
     cp .env.template .env
     ```
-2. Create the code bucket and put its name in `CODE_BUCKET`.
-3. Find your VPC and subnets, and fill in `VPC_ID` and `SUBNET_IDS` (comma-separated).
-4. Build and upload the Lambda code to S3 and deploy the main stack
+2. Deploy the artifacts stack, then copy `ARTIFACTS_STACK` outputs to `.env`.
     ```bash
-    make upload_lambda
-    make deploy_cloudformation
-    ```
-5. Copy the outputs to `.env`. `MLFLOW_TRACKING_URI` is the `MLFLOW_APP_ARN` value.
-    ```bash
+    make deploy_cf_artifacts
     make describe_stacks
     ```
-6. Push the Docker image
+3. Find your VPC and subnets from your AWS account, and fill in `VPC_ID` and `SUBNET_IDS` (comma-separated) in the `.env` file.
+4. Build and upload the Lambda code to S3, the Docker image to ECR, and deploy the main CloudFormation stack.
+Then copy the `MAIN STACK` outputs to the `.env` file.
     ```bash
+    make upload_lambda
     make push_image
+    make deploy_cf
+    make describe_stacks
     ```
-7. Invoke the fetch data Lambda to save the raw data to S3.
+5. Fill the remaining variables in the `.env` file.
+Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
+6. Invoke the fetch data Lambda to save the raw data to S3.
     ```bash
     set -a; source .env; set +a
     aws lambda invoke \
@@ -94,7 +95,7 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
         --payload '{"lat": "42.00", "long": "21.43"}' \
         /dev/stdout
     ```
-8. Start the preprocessing on SageMaker preprocessing job
+7. Start the preprocessing on SageMaker preprocessing job
     ```bash
     uv run \
         --env-file .env \
@@ -102,7 +103,7 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
             --lat 42.00 \
             --long 21.43
     ```
-9. Train the model on SageMaker training job
+8. Train the model on SageMaker training job
     ```bash
     uv run \
         --env-file .env \
@@ -110,19 +111,19 @@ The steps below use the coordinates of Skopje (`42.00`, `21.43`) as an example.
             --lat 42.00 \
             --long 21.43
     ```
-10. Register the model in the MLflow UI as `SARAH3-predictor`
-11. Deploy the model
+9. Register the model in the MLflow UI as `SARAH3-predictor`
+10. Deploy the model
     ```bash
     uv run \
         --env-file .env \
         python -m scripts.deploy_model \
             SARAH3-predictor/1
     ```
-12. Copy the endpoint stack outputs to `.env`
+11. Copy the endpoint stack outputs to `.env`
     ```bash
     make describe_stacks
     ```
-13. Test the whole pipeline by invoking the endpoint proxy Lambda
+12. Test the whole pipeline by invoking the endpoint proxy Lambda
     ```bash
     set -a; source .env; set +a
     aws lambda invoke \

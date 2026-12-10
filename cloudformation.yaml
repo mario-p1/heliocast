@@ -5,6 +5,10 @@ Parameters:
     Type: String
     Description: S3 bucket name where the code is stored
 
+  ImageRepoUri:
+    Type: String
+    Description: URI of the ECR repository with the Docker image
+
   VpcId:
     Type: String
     Description: VPC ID for the SageMaker domain
@@ -106,12 +110,6 @@ Resources:
         - !Ref ReadWriteDataBucketPolicy
         - !Ref InvokeSageMakerEndpointPolicy
 
-  ImageRepository:
-    Type: AWS::ECR::Repository
-    Properties:
-      RepositoryName: !Ref AWS::StackName
-      EmptyOnDelete: true
-
   SageMakerExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -172,12 +170,6 @@ Outputs:
   FetchDataFunctionName:
     Description: FETCH_DATA_FUNCTION_NAME
     Value: !Ref FetchDataFunction
-  EcrRegistry:
-    Description: ECR_REGISTRY
-    Value: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com
-  ImageRepoUri:
-    Description: IMAGE_REPO_URI
-    Value: !GetAtt ImageRepository.RepositoryUri
   SageMakerRoleArn:
     Description: SAGEMAKER_ROLE_ARN
     Value: !GetAtt SageMakerExecutionRole.Arn

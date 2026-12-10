@@ -1,0 +1,24 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Resources:
+  CodeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref AWS::StackName
+
+  ImageRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Ref AWS::StackName
+      EmptyOnDelete: true
+
+Outputs:
+  CodeBucketName:
+    Description: CODE_BUCKET
+    Value: !Ref CodeBucket
+  EcrRegistry:
+    Description: ECR_REGISTRY
+    Value: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com
+  ImageRepoUri:
+    Description: IMAGE_REPO_URI
+    Value: !GetAtt ImageRepository.RepositoryUri
