@@ -7,7 +7,7 @@ VARIABLES = [
     "direct_radiation",
     "diffuse_radiation",
 ]
-SARAH3_ENTRIES_PER_DAY = 24 * 2  # every 30 minutes
+SARAH3_ENTRIES_PER_DAY = 24
 
 
 def fetch_sarah3_radiation(
@@ -26,7 +26,6 @@ def fetch_sarah3_radiation(
         "models": "eumetsat_sarah3",
         "timeformat": "unixtime",
         "timezone": "GMT",
-        "temporal_resolution": "native",
     }
     print(f"Fetching radiation data from {BASE_URL} with {params}")
 

@@ -1,8 +1,6 @@
 import numpy as np
 import pandas as pd
 
-from heliocast.data import resample_to_hourly
-
 
 def wma(s: pd.Series, window: int) -> pd.Series:
     weights = np.arange(1, window + 1)
@@ -12,11 +10,8 @@ def wma(s: pd.Series, window: int) -> pd.Series:
 def build_tree_features(
     df: pd.DataFrame, target_column: str = "shortwave_radiation"
 ) -> pd.DataFrame:
-    # Resample to hourly
-    df = resample_to_hourly(df)
-
     # Label rows by the start of their hourly window instead of the end
-    df.index = df.index - pd.Timedelta(hours=1)
+    df = df.set_index(df.index - pd.Timedelta(hours=1))
 
     # Create featurs df
     features_df = pd.DataFrame(index=df.index)
