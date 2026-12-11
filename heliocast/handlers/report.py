@@ -13,13 +13,11 @@ from evidently.presets import (
 )
 from evidently.tests import gt, lt
 
-from heliocast.data import read_features, read_predictions, read_sarah3
+from heliocast.data import read_predictions, read_sarah3
 from heliocast.features import build_tree_features
 from heliocast.storage import (
-    get_features_prefix,
     get_predictions_file_key,
     get_raw_data_prefix,
-    get_tree_features_file_key,
 )
 from heliocast.utils import (
     LOCAL_DATA_ROOT,
@@ -114,8 +112,8 @@ def lambda_handler(event: dict, context: Any):
     lat = "42.00"
     long = "21.43"
 
-    tree_features_key = get_tree_features_file_key(get_features_prefix(lat, long))
-    all_features_df = read_features(f"{root}{tree_features_key}", locally=locally)
+    # tree_features_key = get_tree_features_file_key(get_features_prefix(lat, long))
+    # all_features_df = read_features(f"{root}{tree_features_key}", locally=locally)
 
     predictions_key = get_predictions_file_key(lat, long, year)
     preds_df = read_predictions(f"{root}{predictions_key}", locally=locally)
