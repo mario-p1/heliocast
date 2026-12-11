@@ -6,7 +6,7 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 ## Workflow Diagram
 ```mermaid
 flowchart LR
-    dailySchedule(["<b>TODO</b><br/>EventBridge<br/>daily schedule"]) -->|"triggers"| fetch
+    dailySchedule(["EventBridge<br/>daily schedule"]) -->|"triggers"| fetch
     monthlySchedule(["<b>TODO</b><br/> EventBridge<br/>monthly schedule"]) -->|"triggers"| retraining
     fetch["1. Fetch Lambda<br/>Fetch and save data"] -->|"S3 raw/"| retraining
     subgraph retraining["Monthly retraining"]
