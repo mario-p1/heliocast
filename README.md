@@ -5,26 +5,26 @@ Models are trained on SageMaker, tracked in MLflow and deployed to a serverless 
 
 ## Workflow Diagram
 ```mermaid
-flowchart TB
-    dailySchedule(["EventBridge<br/>daily schedule"]) -->|"triggers"| fetch
-    monthlySchedule(["<b>TODO</b><br/> EventBridge<br/>monthly schedule"]) -->|"triggers"| retraining
+flowchart LR
+    daily(["EventBridge<br/>daily"]) -->|"triggers"| fetch
+    daily -->|"TODO: triggers"| predict
+    daily -->|"TODO: triggers"| monitor
+    monthly(["<b>TODO</b><br/> EventBridge<br/>monthly"]) -->|"triggers"| retraining
     fetch["1. Fetch Data:<br/>Fetch and save satellite data"] -->|"S3 raw/"| retraining
     subgraph retraining["Monthly retraining"]
         preprocess["2. SageMaker Processing:<br/>builds features"] --> |"S3 features/"| train
         train["3. SageMaker Training:<br/>XGBoost regression"]
         train --> mlflowRun
-        mlflowRun["MLflow run:<br/>params, test metrics, evaluations, artifacts"] --> autoRegister
+        mlflowRun["MLflow"] --> autoRegister
         autoRegister["4. Register<br/>automatically (if criteria met)"]
         
     end
     autoRegister -->|"update model"| endpoint
     subgraph prediction["Next day predictions"]
-        dailySchedulePredict(["<b>TODO</b><br/>EventBridge<br/>daily schedule"]) -->|"triggers"| predict
         user("User") -->|"requests"| predict
         predict["5. Predict Lambda"] --> |"features"| endpoint
         endpoint["SageMaker Endpoint<br/>serves model"] -->|"predictions"| predict
     end
-    reportSchedule(["<b>TODO</b><br/>EventBridge<br/>daily schedule"]) -->|"triggers"| monitor
     monitor["6. Monitor<br/>Evidently generates regression report"]
     fetch -.->|"ground truth, 2-day delay"| monitor
     mlflowRun -.->|"model metadata"| monitor
