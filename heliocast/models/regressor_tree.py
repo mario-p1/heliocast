@@ -11,12 +11,13 @@ from mlflow.models import infer_signature
 
 from heliocast.data import read_features, split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
+from heliocast.registry import beats_baseline
+from heliocast.utils import setup_logging
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
 
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO)
 
 
 def find_best_n_estimators(
@@ -48,6 +49,9 @@ def main(
     valid_size: Annotated[float, typer.Option()] = 0.05,
     as_of: Annotated[dt.date | None, typer.Option()] = None,
 ):
+    MODEL_REGISTRY_NAME = "SARAH3-predictor"
+
+    setup_logging()
     logger.info("Starting training of XGBoost regression model...")
 
     mlflow.set_experiment("SARAH3-predictor")
@@ -85,7 +89,7 @@ def main(
     X, y = features_df.drop(columns=target), features_df[target]
     final_model = train_model(X, y, best_iteration)
 
-    _log_mlflow(
+    model_uri = _log_mlflow(
         train_size=train_size,
         valid_size=valid_size,
         features_df=features_df,
@@ -100,6 +104,21 @@ def main(
 
     logger.info("Training complete. Model and metrics logged to MLflow.")
 
+    if beats_baseline(eval_model, test_df):
+        model_version = mlflow.register_model(
+            model_uri=model_uri, name=MODEL_REGISTRY_NAME
+        )
+        logger.info(
+            f"Model registered in MLflow registry: {model_version.name}"
+            f" with version: {model_version.version}"
+        )
+
+        mlflow.MlflowClient().set_registered_model_alias(
+            name=model_version.name, version=model_version.version, alias="production"
+        )
+    else:
+        logger.info("Challenger model does not beat baseline.")
+
 
 def _log_mlflow(
     *,
@@ -113,7 +132,7 @@ def _log_mlflow(
     test_metrics,
     X,
     final_model,
-):
+) -> str:
     with mlflow.start_run():
         mlflow.log_params(
             {
@@ -149,11 +168,12 @@ def _log_mlflow(
         )
 
         # Log final model
-        mlflow.xgboost.log_model(
+        model_info = mlflow.xgboost.log_model(
             final_model,
             name="model",
             signature=infer_signature(X, final_model.predict(X)),
         )
+        return model_info.model_uri
 
 
 if __name__ == "__main__":

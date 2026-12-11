@@ -10,6 +10,14 @@ from heliocast.metrics import calculate_metrics
 INPUT_DIR = Path("/opt/ml/input/data/features")
 
 
+class ColumnBaseline:
+    def __init__(self, column: str = "hour_mean_7d"):
+        self.column = column
+
+    def predict(self, X):
+        return X[self.column].to_numpy()
+
+
 def main(
     input_dir: Annotated[Path, typer.Option()] = INPUT_DIR,
     train_size: Annotated[float, typer.Option()] = 0.9,
@@ -25,9 +33,12 @@ def main(
     )
 
     target = "target"
+
     X_test, y_test = test_df.drop(columns=target), test_df[target]
 
-    test_metrics = calculate_metrics(y_test.to_numpy(), X_test["lag_49"])
+    model = ColumnBaseline("lag_49")
+    test_preds = model.predict(X_test)
+    test_metrics = calculate_metrics(y_test.to_numpy(), test_preds)
 
     print("Test metrics:")
     for metric, value in test_metrics.items():
@@ -39,12 +50,12 @@ def main(
                 "train_period": f"{train_df.index[0]} to {train_df.index[-1]}",
                 "valid_period": f"{valid_df.index[0]} to {valid_df.index[-1]}",
                 "test_period": f"{test_df.index[0]} to {test_df.index[-1]}",
-                "model_type": "baseline_lag_49",
+                "model_type": f"baseline_{model.column}",
             }
         )
         mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
         mlflow.models.evaluate(
-            data=test_df.assign(prediction=X_test["lag_49"]),
+            data=test_df.assign(prediction=test_preds),
             targets=target,
             predictions="prediction",
             model_type="regressor",
