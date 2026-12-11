@@ -20,8 +20,6 @@ Parameters:
 Resources:
   DataBucket:
     Type: AWS::S3::Bucket
-    Properties:
-      BucketName: !Sub ${AWS::StackName}-data-bucket-${AWS::AccountId}
 
   ReadWriteDataBucketPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -60,7 +58,6 @@ Resources:
             Principal:
               Service:
                 - lambda.amazonaws.com
-                - scheduler.amazonaws.com
             Action:
               - sts:AssumeRole
       ManagedPolicyArns:
@@ -85,13 +82,35 @@ Resources:
   FetchDataSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
-      ScheduleExpression: 'cron(0 10 * * ? *)'
+      ScheduleExpression: 'cron(30 0 * * ? *)'
       FlexibleTimeWindow:
         Mode: 'OFF'
       Target:
         Arn: !GetAtt FetchDataFunction.Arn
-        RoleArn: !GetAtt DataPipelineFunctionRole.Arn
+        RoleArn: !GetAtt FetchDataScheduleRole.Arn
         Input: '{}'
+
+  FetchDataScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - scheduler.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeFetchData
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !GetAtt FetchDataFunction.Arn
 
   LambdaEndpointProxyRole:
     Type: AWS::IAM::Role
