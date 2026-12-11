@@ -82,7 +82,7 @@ Resources:
   FetchDataSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
-      ScheduleExpression: 'cron(0 8 * * ? *)'
+      ScheduleExpression: 'cron(0 2 * * ? *)'
       FlexibleTimeWindow:
         Mode: 'OFF'
       Target:
