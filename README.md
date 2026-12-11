@@ -10,22 +10,19 @@ flowchart LR
     daily -->|"TODO: triggers"| predict
     daily -->|"TODO: triggers"| monitor
     monthly(["<b>TODO</b><br/> EventBridge<br/>monthly"]) -->|"triggers"| retraining
-    fetch["1. Fetch Data:<br/>Fetch and save satellite data"] -->|"S3 raw/"| retraining
+    fetch["1. Fetch Data:<br/>Fetch and save satellite data"] --> |"S3"| retraining
     subgraph retraining["Monthly retraining"]
-        preprocess["2. SageMaker Processing:<br/>builds features"] --> |"S3 features/"| train
-        train["3. SageMaker Training:<br/>XGBoost regression"]
-        train --> mlflowRun
-        mlflowRun["MLflow"] --> autoRegister
-        autoRegister["4. Register<br/>automatically (if criteria met)"]
-        
+        preprocess["2. Processing:<br/>SageMaker processing job builds features"] --> |"S3"| train
+        train["3. Training:<br/>SageMaker training job trains regression model"] --> autoRegister
+        autoRegister["4. Experiment tracking:<br/>MLflow logs run, model is auto-registered if criteria met"]
     end
     autoRegister -->|"update model"| endpoint
-    subgraph prediction["Next day predictions"]
+    subgraph prediction["Next day prediction"]
         user("User") -->|"requests"| predict
         predict["5. Predict Lambda"] --> |"features"| endpoint
         endpoint["SageMaker Endpoint<br/>serves model"] -->|"predictions"| predict
     end
-    monitor["6. Monitor<br/>Evidently generates regression report"]
+    monitor["6. Monitor<br/>Evidently regression report"]
     fetch -.->|"ground truth, 2-day delay"| monitor
     mlflowRun -.->|"model metadata"| monitor
     predict -.->|"predictions"| monitor
