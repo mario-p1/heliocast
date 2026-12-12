@@ -41,6 +41,10 @@ def get_predictions_file_key(latitude: str, longitude: str, year: int):
     return f"predictions/lat={latitude},long={longitude}/year={year}/predictions.jsonl"
 
 
+def get_report_file_key(latitude: str, longitude: str, report_date: str):
+    return f"reports/lat={latitude},long={longitude}/date={report_date}/performance_report.html"
+
+
 def write_state(prefix: str, last_date: str):
     s3.put_object(
         Bucket=config.DATA_BUCKET,
@@ -64,6 +68,15 @@ def write_csv(file_key: str, df: pd.DataFrame, index: bool = True):
         Bucket=config.DATA_BUCKET,
         Key=file_key,
         Body=df.to_csv(index=index),
+    )
+
+
+def save_to_file(file_key: str, content: str, content_type: str = "text/plain"):
+    s3.put_object(
+        Bucket=config.DATA_BUCKET,
+        Key=file_key,
+        Body=content,
+        ContentType=content_type,
     )
 
 

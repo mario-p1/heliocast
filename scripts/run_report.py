@@ -3,8 +3,10 @@ import typer
 from heliocast.handlers.report import lambda_handler
 
 
-def main():
-    lambda_handler({"year": 2026, "locally": True}, {})
+def main(
+    report_date: str | None = typer.Option(None, help="YYYY-MM-DD"),
+):
+    lambda_handler({"report_date": report_date, "locally": True}, {})
 
 
 if __name__ == "__main__":

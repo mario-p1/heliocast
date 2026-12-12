@@ -1,8 +1,14 @@
+import datetime as dt
 from pathlib import Path
 
 import pandas as pd
 
-from heliocast.storage import find_files_at_loc, read_s3_csv_df, read_s3_jsonl_df
+from heliocast.storage import (
+    find_files_at_loc,
+    get_predictions_file_key,
+    read_s3_csv_df,
+    read_s3_jsonl_df,
+)
 
 
 def read_sarah3(folder: str | Path, *, locally: bool = False) -> pd.DataFrame:
@@ -69,3 +75,25 @@ def split_train_valid_test_by_index(
         df.iloc[train_pos:valid_pos],
         df.iloc[valid_pos:test_pos],
     )
+
+
+def read_window_predictions(
+    lat: str,
+    long: str,
+    root: str,
+    locally: bool,
+    start_date: dt.date,
+    end_date: dt.date,
+) -> pd.DataFrame:
+    preds_df = pd.concat(
+        read_predictions(
+            f"{root}{get_predictions_file_key(lat, long, year)}", locally=locally
+        )
+        for year in range(start_date.year, end_date.year + 1)
+    )
+    return preds_df.loc[
+        lambda x: (
+            (x["prediction_for_datetime"].dt.date > start_date)
+            & (x["prediction_for_datetime"].dt.date <= end_date)
+        )
+    ]

@@ -13,14 +13,16 @@ from evidently.presets import (
 )
 from evidently.tests import gt, lt
 
-from heliocast.data import read_predictions, read_sarah3
+from heliocast.data import read_sarah3, read_window_predictions
 from heliocast.features import build_tree_features
 from heliocast.storage import (
-    get_predictions_file_key,
     get_raw_data_prefix,
+    get_report_file_key,
+    save_to_file,
 )
 from heliocast.utils import (
     LOCAL_DATA_ROOT,
+    config,
     get_current_utc_date,
     setup_logging,
 )
@@ -64,7 +66,7 @@ def data_drift_report(
     eval.save_html("data_drift_report.html")
 
 
-def performance_report(preds_df: pd.DataFrame, ground_truth: pd.DataFrame) -> None:
+def performance_report(preds_df: pd.DataFrame, ground_truth: pd.DataFrame) -> str:
     preds_vs_target_df = preds_df[["prediction", "hour_mean_7d"]].join(
         ground_truth, how="inner"
     )
@@ -98,25 +100,32 @@ def performance_report(preds_df: pd.DataFrame, ground_truth: pd.DataFrame) -> No
         include_tests=True,
     )
     eval = report.run(preds_vs_target_data)
-    eval.save_html("performance_report.html")
+    return eval.get_html_str(as_iframe=False)
 
 
 def lambda_handler(event: dict, context: Any):
     setup_logging()
 
     # Event data
-    year = int(event.get("year", get_current_utc_date().year))
+    report_date = event.get("report_date")
+    report_date = (
+        dt.date.fromisoformat(report_date) if report_date else get_current_utc_date()
+    )
     locally = event.get("locally", False)
     root = f"{LOCAL_DATA_ROOT}/" if locally else ""
 
     lat = "42.00"
     long = "21.43"
+    report_last_days = 14
 
     # tree_features_key = get_tree_features_file_key(get_features_prefix(lat, long))
     # all_features_df = read_features(f"{root}{tree_features_key}", locally=locally)
 
-    predictions_key = get_predictions_file_key(lat, long, year)
-    preds_df = read_predictions(f"{root}{predictions_key}", locally=locally)
+    start_date = report_date - dt.timedelta(days=report_last_days)
+    preds_df = read_window_predictions(
+        lat, long, root, locally, start_date, report_date
+    )
+    years = range(start_date.year, report_date.year + 1)
 
     # Keep only the latest model version and its latest prediction per timestamp
     last_model_version = preds_df["model_version"].max()
@@ -134,10 +143,24 @@ def lambda_handler(event: dict, context: Any):
         f"Train data cutoff for {model_name} v{last_model_version}: {train_data_cutoff}"
     )
 
-    raw_df = read_sarah3(
-        f"{root}{get_raw_data_prefix(lat, long)}year={year}/", locally=locally
+    raw_df = pd.concat(
+        read_sarah3(
+            f"{root}{get_raw_data_prefix(lat, long)}year={year}/", locally=locally
+        )
+        for year in years
     )
     ground_truth = build_tree_features(raw_df)[["target"]].dropna()
 
     # data_drift_report(all_features_df, preds_df, train_data_cutoff)
-    performance_report(preds_df, ground_truth)
+    report_html = performance_report(preds_df, ground_truth)
+
+    if locally:
+        with open("performance_report.html", "w") as f:
+            f.write(report_html)
+        logger.info("Performance report saved to performance_report.html")
+    else:
+        report_key = get_report_file_key(lat, long, report_date.isoformat())
+        save_to_file(report_key, report_html, content_type="text/html")
+        logger.info(
+            f"Performance report saved to s3://{config.DATA_BUCKET}/{report_key}"
+        )
