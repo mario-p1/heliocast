@@ -111,7 +111,7 @@ def lambda_handler(event: dict, context: Any):
     report_date = (
         dt.date.fromisoformat(report_date) if report_date else get_current_utc_date()
     )
-    locally = event.get("locally", False)
+    locally = bool(event.get("locally", False))
     root = f"{LOCAL_DATA_ROOT}/" if locally else ""
 
     lat = "42.00"

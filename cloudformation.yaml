@@ -21,7 +21,7 @@ Resources:
   DataBucket:
     Type: AWS::S3::Bucket
 
-  ReadWriteDataBucketPolicy:
+  LambdaRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       PolicyDocument:
@@ -36,6 +36,10 @@ Resources:
               - s3:GetObject
               - s3:PutObject
             Resource: !Sub ${DataBucket.Arn}/*
+          - Effect: Allow
+            Action:
+              - sagemaker:CallMlflowAppApi
+            Resource: '*'
 
   InvokeSageMakerEndpointPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -48,7 +52,7 @@ Resources:
               - sagemaker:InvokeEndpoint
             Resource: !Sub arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:endpoint/*
 
-  DataPipelineFunctionRole:
+  LambdaRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -62,7 +66,7 @@ Resources:
               - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-        - !Ref ReadWriteDataBucketPolicy
+        - !Ref LambdaRolePolicy
 
   FetchDataFunction:
     Type: AWS::Lambda::Function
@@ -70,7 +74,7 @@ Resources:
       Code:
         S3Bucket: !Ref CodeBucket
         S3Key: lambda.zip
-      Role: !GetAtt DataPipelineFunctionRole.Arn
+      Role: !GetAtt LambdaRole.Arn
       Handler: heliocast.handlers.fetch_data.lambda_handler
       Runtime: python3.14
       Timeout: 60
@@ -112,6 +116,27 @@ Resources:
                   - lambda:InvokeFunction
                 Resource: !GetAtt FetchDataFunction.Arn
 
+  ReportFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Role: !GetAtt LambdaRole.Arn
+      PackageType: Image
+      Code: 
+        ImageUri: !Sub ${ImageRepoUri}:latest
+      ImageConfig: 
+        EntryPoint:
+          - python 
+          - -m 
+          - awslambdaric
+        Command: 
+          - heliocast.handlers.report.lambda_handler
+      Timeout: 60
+      MemorySize: 1024
+      Environment:
+        Variables:
+          DATA_BUCKET: !Ref DataBucket
+          MLFLOW_TRACKING_URI: !GetAtt MlflowApp.Arn
+
   LambdaEndpointProxyRole:
     Type: AWS::IAM::Role
     Properties:
@@ -126,7 +151,7 @@ Resources:
               - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-        - !Ref ReadWriteDataBucketPolicy
+        - !Ref LambdaRolePolicy
         - !Ref InvokeSageMakerEndpointPolicy
 
   SageMakerExecutionRole:
@@ -143,7 +168,7 @@ Resources:
               - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AmazonSageMakerFullAccess
-        - !Ref ReadWriteDataBucketPolicy
+        - !Ref LambdaRolePolicy
 
   SageMakerDomain:
     Type: AWS::SageMaker::Domain
@@ -189,6 +214,9 @@ Outputs:
   FetchDataFunctionName:
     Description: FETCH_DATA_FUNCTION_NAME
     Value: !Ref FetchDataFunction
+  ReportFunctionName:
+    Description: REPORT_FUNCTION_NAME
+    Value: !Ref ReportFunction
   SageMakerRoleArn:
     Description: SAGEMAKER_ROLE_ARN
     Value: !GetAtt SageMakerExecutionRole.Arn

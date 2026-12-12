@@ -15,7 +15,15 @@ dependencies = [
 default-groups = ["full", "dev"]
 
 [dependency-groups]
-dev = ["notebook>=7.6.3", "pytest>=9.2.0", "ruff>=0.17.3"]
+aws = [
+    "awslambdaric>=4.2.3",
+]
+dev = [
+    "cfn-lint>=1.63.0",
+    "notebook>=7.6.3",
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
 full = [
     "evidently>=0.7.23",
     "sagemaker-mlflow>=0.5.0",

@@ -136,9 +136,13 @@ Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
     ```
 
 ### Updating the Lambda code
-The following command will build the Lambda code, upload it to S3 and update both Lambdas to point to the new code.
+Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report Lambda uses the Docker image from ECR.
+
 ```bash
-make update_lambdas
+make update_lambdas         # All Lambdas
+make update_fetch_data
+make update_endpoint_proxy
+make update_report
 ```
 
 ## Notes

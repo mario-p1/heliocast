@@ -60,8 +60,15 @@ update_endpoint_proxy: upload_lambda
 		--s3-key lambda.zip \
 		--output off
 
+.PHONY: update_report
+update_report: push_image
+	aws lambda update-function-code \
+		--function-name $(REPORT_FUNCTION_NAME) \
+		--image-uri $(IMAGE_REPO_URI):latest \
+		--output off
+
 .PHONY: update_lambdas
-update_lambdas: upload_lambda update_fetch_data update_endpoint_proxy
+update_lambdas: update_fetch_data update_endpoint_proxy update_report
 
 .PHONY: describe_stacks
 describe_stacks:

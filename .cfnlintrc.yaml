@@ -1,0 +1,4 @@
+templates:
+  - cloudformation.yaml
+  - cloudformation-endpoint.yaml
+  - cloudformation-artifacts.yaml
