@@ -91,10 +91,10 @@ Resources:
         Mode: 'OFF'
       Target:
         Arn: !GetAtt FetchDataFunction.Arn
-        RoleArn: !GetAtt FetchDataScheduleRole.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
         Input: '{}'
 
-  FetchDataScheduleRole:
+  SchedulerRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -107,14 +107,16 @@ Resources:
             Action:
               - sts:AssumeRole
       Policies:
-        - PolicyName: InvokeFetchData
+        - PolicyName: InvokeScheduledFunctions
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
                 Action:
                   - lambda:InvokeFunction
-                Resource: !GetAtt FetchDataFunction.Arn
+                Resource:
+                  - !GetAtt FetchDataFunction.Arn
+                  - !GetAtt ReportFunction.Arn
 
   ReportFunction:
     Type: AWS::Lambda::Function
@@ -136,6 +138,17 @@ Resources:
         Variables:
           DATA_BUCKET: !Ref DataBucket
           MLFLOW_TRACKING_URI: !GetAtt MlflowApp.Arn
+
+  ReportSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: 'cron(0 3 * * ? *)'
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt ReportFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{}'
 
   LambdaEndpointProxyRole:
     Type: AWS::IAM::Role
