@@ -24,7 +24,7 @@ flowchart LR
     end
     monitor["6. Monitor<br/>Evidently regression report"]
     fetch -.->|"ground truth, 2-day delay"| monitor
-    mlflowRun -.->|"model metadata"| monitor
+    autoRegister -.->|"model metadata"| monitor
     predict -.->|"predictions"| monitor
 ```
 
