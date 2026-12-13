@@ -1,4 +1,5 @@
 AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::LanguageExtensions
 
 Parameters:
   CodeBucket:
@@ -217,6 +218,103 @@ Resources:
         - Key: sagemaker:user-profile-arn
           Value: !GetAtt SageMakerUserProfile.UserProfileArn
 
+  TrainPipeline:
+    Type: AWS::SageMaker::Pipeline
+    Properties:
+      PipelineName: !Sub ${AWS::StackName}-train
+      RoleArn: !GetAtt SageMakerExecutionRole.Arn
+      PipelineDefinition:
+        PipelineDefinitionBody:
+          Fn::ToJsonString:
+            Version: '2020-12-01'
+            Parameters:
+              - {Name: Latitude, Type: String}
+              - {Name: Longitude, Type: String}
+            Steps:
+              - Name: Preprocess
+                Type: Processing
+                Arguments:
+                  RoleArn: !GetAtt SageMakerExecutionRole.Arn
+                  AppSpecification:
+                    ImageUri: !Sub ${ImageRepoUri}:latest
+                    ContainerEntrypoint: [python, -m, heliocast.preprocess]
+                  Environment:
+                    DATA_BUCKET: !Ref DataBucket
+                  ProcessingResources:
+                    ClusterConfig:
+                      InstanceCount: 1
+                      InstanceType: ml.t3.medium
+                      VolumeSizeInGB: 5
+                  ProcessingInputs:
+                    - InputName: raw
+                      S3Input:
+                        S3Uri:
+                          Std:Join:
+                            'On': ''
+                            Values:
+                              - !Sub s3://${DataBucket}/raw/lat=
+                              - Get: Parameters.Latitude
+                              - ',long='
+                              - Get: Parameters.Longitude
+                              - /
+                        LocalPath: /opt/ml/processing/input
+                        S3DataType: S3Prefix
+                        S3InputMode: File
+                  ProcessingOutputConfig:
+                    Outputs:
+                      - OutputName: features
+                        S3Output:
+                          S3Uri:
+                            Std:Join:
+                              'On': ''
+                              Values:
+                                - !Sub s3://${DataBucket}/features/lat=
+                                - Get: Parameters.Latitude
+                                - ',long='
+                                - Get: Parameters.Longitude
+                                - /
+                          LocalPath: /opt/ml/processing/output
+                          S3UploadMode: EndOfJob
+                  StoppingCondition:
+                    MaxRuntimeInSeconds: 1800
+
+              - Name: Train
+                Type: Training
+                Arguments:
+                  RoleArn: !GetAtt SageMakerExecutionRole.Arn
+                  AlgorithmSpecification:
+                    TrainingImage: !Sub ${ImageRepoUri}:latest
+                    TrainingInputMode: File
+                    ContainerEntrypoint: [python, -m, heliocast.models.regressor_tree]
+                  InputDataConfig:
+                    - ChannelName: features
+                      DataSource:
+                        S3DataSource:
+                          S3DataType: S3Prefix
+                          S3Uri:
+                            Get: Steps.Preprocess.ProcessingOutputConfig.Outputs['features'].S3Output.S3Uri
+                          S3DataDistributionType: FullyReplicated
+                  OutputDataConfig:
+                    S3OutputPath:
+                      Std:Join:
+                        'On': ''
+                        Values:
+                          - !Sub s3://${DataBucket}/runs/lat=
+                          - Get: Parameters.Latitude
+                          - ',long='
+                          - Get: Parameters.Longitude
+                          - /
+                    CompressionType: NONE
+                  Environment:
+                    DATA_BUCKET: !Ref DataBucket
+                    MLFLOW_TRACKING_URI: !GetAtt MlflowApp.Arn
+                  ResourceConfig:
+                    InstanceCount: 1
+                    InstanceType: ml.t3.large
+                    VolumeSizeInGB: 5
+                  StoppingCondition:
+                    MaxRuntimeInSeconds: 1800
+
 Outputs:
   DataBucketName:
     Description: DATA_BUCKET
@@ -239,3 +337,6 @@ Outputs:
   MlflowAppArn:
     Description: MLFLOW_APP_ARN
     Value: !GetAtt MlflowApp.Arn
+  TrainPipelineName:
+    Description: TRAIN_PIPELINE_NAME
+    Value: !Sub ${AWS::StackName}-train

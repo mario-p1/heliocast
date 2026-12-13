@@ -98,22 +98,15 @@ Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
         --payload '{"lat": "42.00", "long": "21.43"}' \
         /dev/stdout
     ```
-7. Start the preprocessing on SageMaker preprocessing job
+7. Start the train pipeline (preprocessing and training)
     ```bash
     uv run \
         --env-file .env \
-        python -m scripts.start_preprocessing \
-            --lat 42.00 \
-            --long 21.43
+        python -m scripts.start_pipeline \
+            42.00 \
+            21.43
     ```
-8. Train the model on SageMaker training job
-    ```bash
-    uv run \
-        --env-file .env \
-        python -m scripts.start_train \
-            --lat 42.00 \
-            --long 21.43
-    ```
+8. Wait for the pipeline execution to finish, you can check the progress in SageMaker Studio
 9. Register the model in the MLflow UI as `SARAH3-predictor`
 10. Deploy the model
     ```bash
