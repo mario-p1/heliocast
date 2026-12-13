@@ -88,7 +88,6 @@ Then copy the `MAIN STACK` outputs to the `.env` file.
     make describe_stacks
     ```
 5. Fill the remaining variables in the `.env` file.
-Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
 6. Invoke the fetch data Lambda to save the raw data to S3.
     ```bash
     set -a; source .env; set +a
@@ -115,10 +114,7 @@ Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
         python -m scripts.deploy_model \
             SARAH3-predictor/1
     ```
-11. Copy the endpoint stack outputs to `.env`
-    ```bash
-    make describe_stacks
-    ```
+11. Wait for the model to be deployed
 12. Test the whole pipeline by invoking the endpoint proxy Lambda
     ```bash
     set -a; source .env; set +a
@@ -129,13 +125,12 @@ Use `MLFLOW_APP_ARN` value for the `MLFLOW_TRACKING_URI` variable.
     ```
 
 ### Updating the Lambda code
-Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report Lambda uses the Docker image from ECR.
+Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report and deploy model Lambdas use the Docker image from ECR.
 
 ```bash
 make update_lambdas         # All Lambdas
-make update_fetch_data
-make update_endpoint_proxy
-make update_report
+make update_zip_lambdas     # Lambdas using .zip code
+make update_image_lambdas   # Lambdas using Docker image
 ```
 
 ## Notes

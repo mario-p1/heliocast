@@ -44,31 +44,30 @@ upload_lambda: build/lambda.zip
 		build/lambda.zip \
 		s3://$(CODE_BUCKET)/lambda.zip
 	
-.PHONY: update_fetch_data
-update_fetch_data: upload_lambda
-	aws lambda update-function-code \
-		--function-name $(FETCH_DATA_FUNCTION_NAME) \
-		--s3-bucket $(CODE_BUCKET) \
-		--s3-key lambda.zip \
-		--output off 
+ZIP_FUNCTIONS := $(FETCH_DATA_FUNCTION_NAME) $(LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME)
+IMAGE_FUNCTIONS := $(REPORT_FUNCTION_NAME) $(DEPLOY_MODEL_FUNCTION_NAME)
 
-.PHONY: update_endpoint_proxy
-update_endpoint_proxy: upload_lambda
-	aws lambda update-function-code \
-		--function-name $(LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME) \
-		--s3-bucket $(CODE_BUCKET) \
-		--s3-key lambda.zip \
-		--output off
+.PHONY: update_zip_lambdas
+update_zip_lambdas: upload_lambda
+	set -e; for fn in $(ZIP_FUNCTIONS); do \
+		aws lambda update-function-code \
+			--function-name $$fn \
+			--s3-bucket $(CODE_BUCKET) \
+			--s3-key lambda.zip \
+			--output off; \
+	done
 
-.PHONY: update_report
-update_report: push_image
-	aws lambda update-function-code \
-		--function-name $(REPORT_FUNCTION_NAME) \
-		--image-uri $(IMAGE_REPO_URI):latest \
-		--output off
+.PHONY: update_image_lambdas
+update_image_lambdas: push_image
+	set -e; for fn in $(IMAGE_FUNCTIONS); do \
+		aws lambda update-function-code \
+			--function-name $$fn \
+			--image-uri $(IMAGE_REPO_URI):latest \
+			--output off; \
+	done
 
 .PHONY: update_lambdas
-update_lambdas: update_fetch_data update_endpoint_proxy update_report
+update_lambdas: update_zip_lambdas update_image_lambdas
 
 .PHONY: describe_stacks
 describe_stacks:
@@ -83,12 +82,6 @@ describe_stacks:
 		--stack-name $(MAIN_STACK_NAME) \
 		--query 'Stacks[0].Outputs[].[Description,OutputValue]' \
 		--output text | tr '\t' '='	
-
-	@echo "=== ENDPOINT STACK ==="
-	@aws cloudformation describe-stacks \
-		--stack-name $(ENDPOINT_STACK_NAME) \
-		--query 'Stacks[0].Outputs[].[Description,OutputValue]' \
-		--output text | tr '\t' '='
 
 .PHONY: deploy_cf_artifacts
 deploy_cf_artifacts:
@@ -106,7 +99,9 @@ deploy_cf:
 			CodeBucket=${CODE_BUCKET} \
 			ImageRepoUri=${IMAGE_REPO_URI} \
 			VpcId=${VPC_ID} \
-			SubnetIds=${SUBNET_IDS}	
+			SubnetIds=${SUBNET_IDS} \
+			Sarah3PredictorEndpointName=${SARAH3_PREDICTOR_ENDPOINT_NAME} \
+			MlflowModelRegistryName=${MLFLOW_MODEL_REGISTRY_NAME}
 
 .PHONY: push_image
 push_image:
