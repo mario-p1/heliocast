@@ -1,4 +1,5 @@
-# Solar Radiation Predictor
+# Heliocast
+<center><img src="docs/logo.png" alt="Heliocast" width="500"></center>
 
 Time series analysis and forecasting of solar radiation, based on satellite data.
 Models are trained on SageMaker, tracked in MLflow and deployed to a serverless endpoint.
@@ -30,12 +31,8 @@ The SageMaker endpoint is not part of either stack: it is created by [`heliocast
 ### Workflow Diagram
 ```mermaid
 flowchart LR
-    daily(["EventBridge<br/>daily"]) -->|"triggers"| fetch
-    daily -->|"triggers"| predict
-    daily -->|"triggers"| monitor
-    monthly(["EventBridge<br/>monthly"]) -->|"triggers"| retraining
     fetch["1. Fetch Data:<br/>Fetch and save satellite data"] --> |"S3"| retraining
-    subgraph retraining["Monthly retraining"]
+    subgraph retraining["Training"]
         preprocess["2. Processing:<br/>SageMaker processing job builds features"] --> |"S3"| train
         train["3. Training:<br/>SageMaker training job trains regression model"] --> autoRegister
         autoRegister["4. Experiment tracking:<br/>MLflow logs run, model is auto-registered if criteria met"]
