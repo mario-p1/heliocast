@@ -3,12 +3,36 @@
 Time series analysis and forecasting of solar radiation, based on satellite data.
 Models are trained on SageMaker, tracked in MLflow and deployed to a serverless endpoint.
 
-## Workflow Diagram
+## AWS architecture
+Defined in two CloudFormation stacks:
+- `cloudformation-artifacts.yaml`: resources required before the main stack can be created (code bucket and ECR repository)
+- `cloudformation.yaml`: main stack with everything else
+
+The SageMaker endpoint is not part of either stack: it is created by [`heliocast/handlers/deploy_model.py`](heliocast/handlers/deploy_model.py).
+
+| Service | Resource | Purpose |
+|---|---|---|
+| EventBridge Scheduler | Daily schedules | Trigger data fetching, inference and the monitoring report |
+| | Monthly schedule | Trigger retraining |
+| Lambda | Fetch data | Download SARAH-3 radiation data from Open-Meteo into S3 |
+| | Endpoint proxy | Build features and request next-day predictions from the endpoint |
+| | Report | Compare predictions with ground truth in an Evidently report |
+| | Deploy model | Deploy a registered MLflow model to the SageMaker endpoint |
+| S3 | Code and data buckets | Lambda code, raw data, features, training outputs, predictions and MLflow artifacts |
+| ECR | Image repository | Shared Docker image for preprocessing, training, serving and the image-based Lambdas |
+| SageMaker | Pipeline | Processing job builds features, training job trains the XGBoost regressor, Lambda step deploys the `@production` model |
+| | MLflow App | Experiment tracking and model registry with automatic registration |
+| | Endpoint | Serve the deployed model |
+| | Domain | Studio domain and user profile |
+| IAM | Roles | Execution roles for Lambda, SageMaker and the scheduler |
+
+## Workflow
+### Workflow Diagram
 ```mermaid
 flowchart LR
     daily(["EventBridge<br/>daily"]) -->|"triggers"| fetch
-    daily -->|"TODO: triggers"| predict
-    daily -->|"TODO: triggers"| monitor
+    daily -->|"triggers"| predict
+    daily -->|"triggers"| monitor
     monthly(["<b>TODO</b><br/> EventBridge<br/>monthly"]) -->|"triggers"| retraining
     fetch["1. Fetch Data:<br/>Fetch and save satellite data"] --> |"S3"| retraining
     subgraph retraining["Monthly retraining"]
@@ -28,27 +52,58 @@ flowchart LR
     predict -.->|"predictions"| monitor
 ```
 
+### 1. Fetch Data
+TODO
 
-## AWS architecture
-- **CloudFormation**: artifacts stack (code bucket and ECR), main stack and a separate endpoint stack
-- **S3**: raw data, features, training outputs and MLflow artifacts
-- **Lambda**: fetches SARAH-3 radiation data from Open-Meteo into S3, and proxies requests to the endpoint
-- **ECR**: shared Docker image for preprocessing, training and serving
-- **SageMaker Processing**: builds the features
-- **SageMaker Training**: trains XGBoost on spot instances
-- **SageMaker MLflow**: experiment tracking and model registry
-- **SageMaker Serverless Endpoint**: serves a registered MLflow model
-- **SageMaker Domain**: Studio domain and user profile
-- **IAM**: Lambda and SageMaker execution roles
+### 2. Processing
+TODO
 
-## Monitoring
-SARAH-3 data arrives with a 2-day delay.
-Once a day's data is received, a report is generated comparing the predictions with the ground truth.
-Sample report:
+### 3. Training
+TODO
 
-![Performance report](docs/performance_report.png)
+### 4. Experiment tracking
+TODO
 
-## Experiments
+### 5. Prediction
+TODO
+
+### 6. Monitoring
+TODO intro
+<table>
+    <tr>
+        <td>
+            <a href="docs/performance_report.png">
+                <img src="docs/performance_report.png" alt="Sample performance report" width="400">
+            </a>
+        </td>
+        <td>
+            <a href="docs/performance_tests.png">
+                <img src="docs/performance_tests.png" alt="Sample performance tests" width="400">
+            </a>
+        </td>
+    </tr>
+    <tr>
+        <td>
+            <center>Sample performance report</center>
+        </td>
+        <td>
+            <center>Sample performance tests</center>
+        </td>
+    </tr>
+</table>
+
+## Analysis and experiments
+Before making bigger decisions about the data, features or training setup, they are tested first in notebooks.
+
+### Exploratory data analysis
+[`notebooks/eda.ipynb`](notebooks/eda.ipynb) checks the data quality of the SARAH-3 series and explores the daily and seasonal radiation patterns.
+Missing values make up less than 0.5% of the data and occur mostly at night, so rows with missing values are dropped instead of imputed.
+
+### Time series analysis
+The [`notebooks/daily_series_analysis.ipynb`](notebooks/daily_series_analysis.ipynb) notebook compares smoothing methods (SMA, EMA, Holt-Winters) and decomposes the daily series into trend, yearly seasonality and residual.
+
+The [`notebooks/hourly_series_analysis.ipynb`](notebooks/hourly_series_analysis.ipynb) notebook uses MSTL to separate the daily and yearly cycles of the hourly series.
+
 ### Retraining backtest
 Does retraining help compared to a static model? See [`notebooks/retraining_backtest.ipynb`](notebooks/retraining_backtest.ipynb).
 
@@ -57,7 +112,7 @@ The retrained model is trained each year on all data up to the end of the previo
 
 Result: the retrained model scored the lowest RMSE over 2010-2026, dropping it from 106.81 (static 2004) to 105.50, an improvement of about 1.2%.
 
-## Setup from scratch
+## Project setup from scratch
 ### Requirements
 - `uv`
 - `make`
@@ -131,12 +186,4 @@ Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report and deploy m
 make update_lambdas         # All Lambdas
 make update_zip_lambdas     # Lambdas using .zip code
 make update_image_lambdas   # Lambdas using Docker image
-```
-
-## Notes
-Used for saving debug commands.
-
-```bash
-# Invoke local model endpoint with sample payload
-curl http://127.0.0.1:8080\/invocations -H "Content-Type:application/json" --data-binary "@sample_payload.json"
 ```
