@@ -12,7 +12,7 @@ from mlflow.models import infer_signature
 from heliocast.data import read_features, split_train_valid_test_by_index
 from heliocast.metrics import calculate_metrics
 from heliocast.registry import beats_baseline
-from heliocast.utils import setup_logging
+from heliocast.utils import config, setup_logging
 
 INPUT_DIR = Path("/opt/ml/input/data/features")
 
@@ -49,8 +49,6 @@ def main(
     valid_size: Annotated[float, typer.Option()] = 0.05,
     as_of: Annotated[dt.date | None, typer.Option()] = None,
 ):
-    MODEL_REGISTRY_NAME = "SARAH3-predictor"
-
     setup_logging()
     logger.info("Starting training of XGBoost regression model...")
 
@@ -106,7 +104,7 @@ def main(
 
     if beats_baseline(eval_model, test_df):
         model_version = mlflow.register_model(
-            model_uri=model_uri, name=MODEL_REGISTRY_NAME
+            model_uri=model_uri, name=config.MLFLOW_MODEL_REGISTRY_NAME
         )
         logger.info(
             f"Model registered in MLflow registry: {model_version.name}"
