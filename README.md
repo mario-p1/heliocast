@@ -1,8 +1,11 @@
 # Heliocast
 <center><img src="docs/logo.png" alt="Heliocast" width="500"></center>
 
-Time series analysis and forecasting of solar radiation, based on satellite data.
-Models are trained on SageMaker, tracked in MLflow and deployed to a serverless endpoint.
+Heliocast forecasts next-day hourly solar radiation from satellite data (SARAH-3, via Open-Meteo).
+It's an end-to-end MLOps project on AWS. SageMaker Pipelines builds the features and trains an XGBoost model, MLflow tracks the experiments and stores the models, and a serverless endpoint serves predictions.
+Data is fetched and predictions are made daily, Evidently reports on how accurate they were, and the model is retrained every month.
+A new model only goes to production if it beats a simple baseline.
+The infrastructure is defined in CloudFormation.
 
 ## AWS architecture
 Defined in two CloudFormation stacks:
@@ -158,7 +161,7 @@ Then copy the `MAIN STACK` outputs to the `.env` file.
             21.43
     ```
 8. Wait for the pipeline execution to finish, you can check the progress in SageMaker Studio
-9. Register the model in the MLflow UI as `SARAH3-predictor`
+9. If the model beats the baseline, the pipeline registers it in MLflow as `SARAH3-predictor`, sets the `@production` alias and deploys it. Check the registered version in the MLflow UI. If needed, you can also register a model manually in the MLflow UI as `SARAH3-predictor`
 10. Deploy the model
     ```bash
     uv run \
