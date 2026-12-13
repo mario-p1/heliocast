@@ -51,6 +51,7 @@ Resources:
         Arn: !GetAtt LambdaEndpointProxyFunction.Arn
         RoleArn: !GetAtt SchedulerRole.Arn
         Input: '{}'
+
   ReportSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
@@ -61,6 +62,16 @@ Resources:
         Arn: !GetAtt ReportFunction.Arn
         RoleArn: !GetAtt SchedulerRole.Arn
         Input: '{}'
+
+  TrainPipelineSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: 'cron(30 3 1 * ? *)'
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !Sub arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:pipeline/${TrainPipeline}
+        RoleArn: !GetAtt SchedulerRole.Arn
   
   # ======================
   # POLICIES AND ROLES
@@ -136,6 +147,11 @@ Resources:
                   - !GetAtt FetchDataFunction.Arn
                   - !GetAtt ReportFunction.Arn
                   - !GetAtt LambdaEndpointProxyFunction.Arn
+              - Effect: Allow
+                Action:
+                  - sagemaker:StartPipelineExecution
+                Resource: !Sub arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:pipeline/${TrainPipeline}
+
   LambdaEndpointProxyRole:
     Type: AWS::IAM::Role
     Properties:
@@ -152,6 +168,7 @@ Resources:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref LambdaRolePolicy
         - !Ref InvokeSageMakerEndpointPolicy
+        
   DeployModelRole:
     Type: AWS::IAM::Role
     Properties:
@@ -343,8 +360,8 @@ Resources:
           Fn::ToJsonString:
             Version: '2020-12-01'
             Parameters:
-              - {Name: Latitude, Type: String}
-              - {Name: Longitude, Type: String}
+              - {Name: Latitude, Type: String, DefaultValue: '42.00'}
+              - {Name: Longitude, Type: String, DefaultValue: '21.43'}
             Steps:
               - Name: Preprocess
                 Type: Processing

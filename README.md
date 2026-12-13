@@ -33,7 +33,7 @@ flowchart LR
     daily(["EventBridge<br/>daily"]) -->|"triggers"| fetch
     daily -->|"triggers"| predict
     daily -->|"triggers"| monitor
-    monthly(["<b>TODO</b><br/> EventBridge<br/>monthly"]) -->|"triggers"| retraining
+    monthly(["EventBridge<br/>monthly"]) -->|"triggers"| retraining
     fetch["1. Fetch Data:<br/>Fetch and save satellite data"] --> |"S3"| retraining
     subgraph retraining["Monthly retraining"]
         preprocess["2. Processing:<br/>SageMaker processing job builds features"] --> |"S3"| train
