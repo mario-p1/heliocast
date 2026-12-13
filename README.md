@@ -1,11 +1,12 @@
 # Heliocast
 <center><img src="docs/logo.png" alt="Heliocast" width="500"></center>
 
-Heliocast forecasts next-day hourly solar radiation from satellite data (SARAH-3, via Open-Meteo).
+Heliocast forecasts next-day hourly solar radiation from satellite data (SARAH-3, via [Open-Meteo](https://open-meteo.com/)).
 It's an end-to-end MLOps project on AWS. SageMaker Pipelines builds the features and trains an XGBoost model, MLflow tracks the experiments and stores the models, and a serverless endpoint serves predictions.
 Data is fetched and predictions are made daily, Evidently reports on how accurate they were, and the model is retrained every month.
 A new model only goes to production if it beats a simple baseline.
 The infrastructure is defined in CloudFormation.
+The focus is on the MLOps cycle rather than on getting the most accurate model.
 
 ## AWS architecture
 Defined in two CloudFormation stacks:
@@ -31,7 +32,6 @@ The SageMaker endpoint is not part of either stack: it is created by [`heliocast
 | IAM | Roles | Execution roles for Lambda, SageMaker and the scheduler |
 
 ## Workflow
-### Workflow Diagram
 ```mermaid
 flowchart LR
     fetch["1. Fetch Data:<br/>Fetch and save satellite data"] --> |"S3"| retraining
@@ -42,7 +42,6 @@ flowchart LR
     end
     autoRegister -->|"update model"| endpoint
     subgraph prediction["Next day prediction"]
-        user("User") -->|"requests"| predict
         predict["5. Predict Lambda"] --> |"features"| endpoint
         endpoint["SageMaker Endpoint<br/>serves model"] -->|"predictions"| predict
     end
@@ -53,22 +52,27 @@ flowchart LR
 ```
 
 ### 1. Fetch Data
-TODO
+A Lambda runs daily and downloads new SARAH-3 radiation data from Open-Meteo. It's stored in S3 as one CSV per year.
 
 ### 2. Processing
-TODO
+A SageMaker processing job turns the raw data into features: hour, day of year, lagged radiation values and a 7-day average for the same hour.
+All lags are at least 49 hours, because SARAH-3 data arrives with a delay.
 
 ### 3. Training
-TODO
+A SageMaker training job trains an XGBoost regressor and evaluates it on the most recent part of the data.
+The final model is then retrained on all of the data.
 
 ### 4. Experiment tracking
-TODO
+MLflow logs the parameters, metrics and model of each run.
+The model is registered and set as `@production` only if its daylight RMSE beats a baseline that repeats the value from 49 hours earlier.
 
 ### 5. Prediction
-TODO
+The endpoint proxy Lambda builds features from the latest data and requests predictions from the serverless endpoint.
+It runs at night, so the forecast covers the coming day.
 
 ### 6. Monitoring
-TODO intro
+A daily Lambda compares the last 14 days of predictions with the actual values and saves an Evidently regression report to S3.
+The report also tests the model against a 7-day average baseline.
 <table>
     <tr>
         <td>
@@ -143,7 +147,7 @@ Then copy the `MAIN STACK` outputs to the `.env` file.
     make describe_stacks
     ```
 5. Fill the remaining variables in the `.env` file.
-6. Invoke the fetch data Lambda to save the raw data to S3.
+6. Fetch the data ([details](#1-fetch-data))
     ```bash
     set -a; source .env; set +a
     aws lambda invoke \
@@ -152,32 +156,23 @@ Then copy the `MAIN STACK` outputs to the `.env` file.
         --payload '{"lat": "42.00", "long": "21.43"}' \
         /dev/stdout
     ```
-7. Start the train pipeline (preprocessing and training)
+7. Train and deploy the model ([details](#2-processing)). Wait until the pipeline finishes and the endpoint is `InService`.
     ```bash
-    uv run \
-        --env-file .env \
-        python -m scripts.start_pipeline \
-            42.00 \
-            21.43
+    uv run --env-file .env python -m scripts.start_pipeline 42.00 21.43
     ```
-8. Wait for the pipeline execution to finish, you can check the progress in SageMaker Studio
-9. If the model beats the baseline, the pipeline registers it in MLflow as `SARAH3-predictor`, sets the `@production` alias and deploys it. Check the registered version in the MLflow UI. If needed, you can also register a model manually in the MLflow UI as `SARAH3-predictor`
-10. Deploy the model
+8. Test the endpoint ([details](#5-prediction))
     ```bash
-    uv run \
-        --env-file .env \
-        python -m scripts.deploy_model \
-            SARAH3-predictor/1
-    ```
-11. Wait for the model to be deployed
-12. Test the whole pipeline by invoking the endpoint proxy Lambda
-    ```bash
-    set -a; source .env; set +a
     aws lambda invoke \
         --function-name $LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME \
         --cli-binary-format raw-in-base64-out \
         /dev/stdout
     ```
+
+#### Manual deployment (optional)
+To deploy a specific model, register it in the MLflow UI as `SARAH3-predictor`, then run this with its version number:
+```bash
+uv run --env-file .env python -m scripts.deploy_model SARAH3-predictor/<version>
+```
 
 ### Updating the Lambda code
 Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report and deploy model Lambdas use the Docker image from ECR.
@@ -187,3 +182,6 @@ make update_lambdas         # All Lambdas
 make update_zip_lambdas     # Lambdas using .zip code
 make update_image_lambdas   # Lambdas using Docker image
 ```
+
+## Citation
+Zippenfenig, P. (2023). Open-Meteo.com Weather API [Computer software]. Zenodo. [https://doi.org/10.5281/ZENODO.7970649](https://doi.org/10.5281/ZENODO.7970649)
