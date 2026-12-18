@@ -202,5 +202,9 @@ make update_zip_lambdas     # Lambdas using .zip code
 make update_image_lambdas   # Lambdas using Docker image
 ```
 
+## Cleanup
+1. Delete the SageMaker endpoint manually, it's not part of the stacks.
+2. Delete the main stack, then the artifacts stack.
+
 ## Citation
 Zippenfenig, P. (2023). Open-Meteo.com Weather API [Computer software]. Zenodo. [https://doi.org/10.5281/ZENODO.7970649](https://doi.org/10.5281/ZENODO.7970649)
