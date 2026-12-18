@@ -162,6 +162,7 @@ Then copy the `MAIN STACK` outputs to the `.env` file.
     ```
 8. Test the endpoint ([details](#5-prediction))
     ```bash
+    set -a; source .env; set +a;
     aws lambda invoke \
         --function-name $LAMBDA_ENDPOINT_PROXY_FUNCTION_NAME \
         --cli-binary-format raw-in-base64-out \
