@@ -61,8 +61,8 @@ def lambda_handler(event: dict, context: Any):
 
             df_old["datetime"] = pd.to_datetime(df_old["datetime"], utc=True)
             df_year = pd.concat([df_old, df_year])
-            df_year = df_year.sort_values(by="timestamp")
             df_year = df_year.drop_duplicates("timestamp", keep="last")
+            df_year = df_year.sort_values(by="timestamp")
 
         # Save csv and state
         storage.write_csv(file_key, df_year, index=False)
