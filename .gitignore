@@ -19,5 +19,3 @@ mlflow.db
 mlruns/
 data/
 runs/
-performance_report.html
-data_drift_report.html

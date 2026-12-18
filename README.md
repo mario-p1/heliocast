@@ -96,6 +96,8 @@ The report also tests the model against a 7-day average baseline.
     </tr>
 </table>
 
+See the full [sample performance report](performance_report.html).
+
 ## Analysis and experiments
 Before making bigger decisions about the data, features or training setup, they are tested first in notebooks.
 
@@ -176,7 +178,8 @@ uv run --env-file .env python -m scripts.deploy_model SARAH3-predictor/<version>
 ```
 
 #### Manual report (optional)
-Run the [monitoring report](#6-monitoring) for a given date (defaults to today):
+Run the [monitoring report](#6-monitoring) for today.
+For another date, add `--payload '{"report_date": "2026-01-31"}'`.
 ```bash
 set -a; source .env; set +a;
 aws lambda invoke \
