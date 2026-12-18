@@ -26,7 +26,9 @@ def build_tree_features(
     features_df["lag_72"] = target.shift(72)
     features_df["lag_168"] = target.shift(168)
     features_df["hour_mean_7d"] = (
-        target.shift(72).groupby(df.index.hour).transform(lambda x: x.rolling(7).mean())
+        target.shift(72)
+        .groupby(df.index.hour)
+        .transform(lambda x: x.rolling(7, min_periods=4).mean())
     )
     features_df["target"] = target
 
