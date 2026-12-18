@@ -174,6 +174,21 @@ To deploy a specific model, register it in the MLflow UI as `SARAH3-predictor`, 
 uv run --env-file .env python -m scripts.deploy_model SARAH3-predictor/<version>
 ```
 
+#### Manual report (optional)
+Run the [monitoring report](#6-monitoring) for a given date (defaults to today):
+```bash
+set -a; source .env; set +a;
+aws lambda invoke \
+    --function-name $REPORT_FUNCTION_NAME \
+    --cli-binary-format raw-in-base64-out \
+    /dev/stdout
+```
+
+Or locally, using the data in `data/`:
+```bash
+uv run --env-file .env python -m scripts.run_report --report-date 2026-01-31
+```
+
 ### Updating the Lambda code
 Fetch data and endpoint proxy Lambdas use a ZIP from S3, the report and deploy model Lambdas use the Docker image from ECR.
 
